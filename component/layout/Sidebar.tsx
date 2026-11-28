@@ -374,7 +374,7 @@ export default function Sidebar() {
                 isDarkMode ? "bg-blue-600" : "bg-gray-800"
               }`}
             >
-              <span className="text-white font-bold text-lg">G</span>
+              <span className="text-white font-bold text-lg">B</span>
             </div>
             {isOpen && (
               <div>
@@ -383,7 +383,7 @@ export default function Sidebar() {
                     isDarkMode ? "text-gray-100" : "text-gray-800"
                   }`}
                 >
-                  GENFLYO POS
+                  BAYAJID POS
                 </h1>
               </div>
             )}
