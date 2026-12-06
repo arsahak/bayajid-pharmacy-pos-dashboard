@@ -244,6 +244,39 @@ const Dashboard = ({ data, stats, error }: DashboardProps) => {
                 />
               </div>
 
+              {/* ─── Extra cash kept from change (not on invoices) ─── */}
+              {data.extraCharge && (
+                <div className={`${card} mb-8`}>
+                  <div className="flex items-center justify-between mb-4">
+                    <div>
+                      <p className={`text-sm font-semibold ${isDarkMode ? "text-gray-100" : "text-gray-900"}`}>
+                        বাড়তি আদায়
+                      </p>
+                      <p className={`text-xs ${isDarkMode ? "text-gray-400" : "text-gray-500"}`}>
+                        খুচরা ফেরত না দিয়ে রাখা টাকা, ইনভয়েসে দেখায় না
+                      </p>
+                    </div>
+                    <MdAttachMoney className={`w-6 h-6 ${isDarkMode ? "text-emerald-400" : "text-emerald-600"}`} />
+                  </div>
+                  <div className="grid grid-cols-3 gap-4">
+                    {[
+                      { label: "আজ", value: data.extraCharge.today },
+                      { label: "এই সময়ে", value: data.extraCharge.current },
+                      { label: "সব মিলিয়ে", value: data.extraCharge.allTime },
+                    ].map((item) => (
+                      <div key={item.label}>
+                        <p className={`text-xs mb-0.5 ${isDarkMode ? "text-gray-400" : "text-gray-500"}`}>
+                          {item.label}
+                        </p>
+                        <p className={`text-lg font-bold ${isDarkMode ? "text-emerald-400" : "text-emerald-600"}`}>
+                          {formatCurrency(item.value || 0)}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {/* ─── Row 3: Charts + Overall Info ─── */}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-4">
                 {/* Sales & Purchase Chart — 2/3 */}

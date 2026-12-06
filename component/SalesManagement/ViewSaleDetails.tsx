@@ -309,7 +309,6 @@ const ViewSaleDetails = ({ saleId }: ViewSaleDetailsProps) => {
                 <th className="px-4 py-3 text-center">Quantity</th>
                 <th className="px-4 py-3 text-right">Unit Price</th>
                 <th className="px-4 py-3 text-right">Discount</th>
-                <th className="px-4 py-3 text-right">Tax</th>
                 <th className="px-4 py-3 text-right">Total</th>
               </tr>
             </thead>
@@ -348,9 +347,6 @@ const ViewSaleDetails = ({ saleId }: ViewSaleDetailsProps) => {
                   </td>
                   <td className="px-4 py-3 text-right text-green-600">
                     {item.discount > 0 ? `-$${item.discount.toFixed(2)}` : "-"}
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    ${item.tax.toFixed(2)}
                   </td>
                   <td className="px-4 py-3 text-right">
                     <span
@@ -453,18 +449,6 @@ const ViewSaleDetails = ({ saleId }: ViewSaleDetailsProps) => {
                 </span>
               </div>
             )}
-            <div className="flex justify-between">
-              <span className={isDarkMode ? "text-gray-400" : "text-gray-600"}>
-                Tax:
-              </span>
-              <span
-                className={`font-semibold ${
-                  isDarkMode ? "text-gray-100" : "text-gray-900"
-                }`}
-              >
-                ${sale.tax.toFixed(2)}
-              </span>
-            </div>
             <div className="flex justify-between pt-3 border-t border-gray-700">
               <span
                 className={`text-lg font-bold ${

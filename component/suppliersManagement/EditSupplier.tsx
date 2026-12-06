@@ -229,28 +229,6 @@ const EditSupplier = ({ supplierId }: EditSupplierProps) => {
                       isDarkMode ? "text-gray-300" : "text-gray-700"
                     }`}
                   >
-                    {getTranslation("taxNumber", language)}
-                  </label>
-                  <input
-                    type="text"
-                    name="taxNumber"
-                    value={formData.taxNumber}
-                    onChange={handleChange}
-                    placeholder={getTranslation("taxIdVat", language)}
-                    className={`w-full px-4 py-3 rounded-xl border-2 transition-colors ${
-                      isDarkMode
-                        ? "bg-gray-700 border-gray-600 text-white hover:border-gray-500"
-                        : "bg-gray-50 border-gray-300 text-gray-900 hover:border-gray-400"
-                    } focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none`}
-                  />
-                </div>
-
-                <div>
-                  <label
-                    className={`block text-sm font-medium mb-2 ${
-                      isDarkMode ? "text-gray-300" : "text-gray-700"
-                    }`}
-                  >
                     {getTranslation("paymentTermsDays", language)}
                   </label>
                   <select

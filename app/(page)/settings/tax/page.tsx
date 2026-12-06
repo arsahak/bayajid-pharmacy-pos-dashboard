@@ -1,11 +1,8 @@
-import TaxSettingsPage from "@/component/settingsManagement/TaxSettingsPage";
+import { redirect } from "next/navigation";
 
+// The shop does not use tax: old links to tax settings go back to Settings
 const page = () => {
-  return (
-    <div>
-      <TaxSettingsPage />
-    </div>
-  );
+  redirect("/settings");
 };
 
 export default page;

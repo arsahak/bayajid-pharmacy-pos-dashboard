@@ -75,8 +75,6 @@ interface Product {
     shelf?: string;
     bin?: string;
   } | string;
-  // Tax
-  taxRate?: number;
   hsnCode?: string;
   // Status
   isFeatured: boolean;
@@ -626,21 +624,6 @@ export default function ProductDetailPage() {
                   value={`${product.expiryAlertDays || 30} days`}
                   isDarkMode={isDarkMode}
                 />
-              </div>
-            </div>
-          )}
-
-          {/* Tax Info */}
-          {(product.taxRate !== undefined || product.hsnCode) && (
-            <div className={`${cardBg} rounded-xl shadow-sm p-6`}>
-              <h2 className={`text-xl font-semibold ${textPrimary} mb-4`}>
-                Tax Information
-              </h2>
-              <div className="grid grid-cols-2 gap-4">
-                <InfoItem label="Tax Rate" value={`${product.taxRate || 0}%`} isDarkMode={isDarkMode} />
-                {product.hsnCode && (
-                  <InfoItem label="HSN Code" value={product.hsnCode} isDarkMode={isDarkMode} />
-                )}
               </div>
             </div>
           )}

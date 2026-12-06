@@ -428,6 +428,7 @@ export const InvoiceModal = ({
                   so nothing wraps on the 58mm receipt at this font size */}
               <div className="text-[9px] leading-snug text-gray-800">
                 <p className="font-semibold">Senter More, Birganj, Dinajpur</p>
+                <p className="font-semibold">www.bayajid.com</p>
                 <p className="font-semibold">Mobile : 01780516773</p>
               </div>
 
@@ -576,6 +577,16 @@ export const InvoiceModal = ({
                        <span className="font-bold">{t("paymentMethod")}:</span>
                        <span className="uppercase font-black">{lastInvoice.paymentMethod}</span>
                      </div>
+                     {/* Extra kept from the change is folded into the amount paid,
+                         never shown as its own line */}
+                     {(lastInvoice.extraCharge || 0) > 0 && (
+                       <div className="flex justify-between">
+                         <span className="font-bold">Total Paid:</span>
+                         <span className="font-mono font-black">
+                           {formatCurrency(lastInvoice.grandTotal + (lastInvoice.extraCharge || 0))}
+                         </span>
+                       </div>
+                     )}
                      {lastInvoice.paymentMethod === 'cash' && (
                        <div className="flex justify-between">
                          <span className="font-bold">{t("cashReceived")}:</span>

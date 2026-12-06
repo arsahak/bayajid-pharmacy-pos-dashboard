@@ -34,6 +34,10 @@ export interface DashboardOverviewData {
   todaysPurchase?: number;
   todaysPurchaseReturn?: number;
   todaysOrderCount?: number;
+
+  // Extra cash kept from change (not shown on invoices)
+  todaysExtraCharge?: number;
+  extraCharge?: DashboardKPI & { today: number; allTime: number };
   
   // Overall metrics with trends
   totalSales: DashboardKPI;

@@ -55,7 +55,6 @@ const transformPosProduct = (p: Record<string, any>): Product => {
     hasExpiry: p.hasExpiry,
     expiryDate: p.expiryDate,
     batchNumber: p.batchNumber,
-    taxRate: p.taxRate || 0,
     isLowStock: p.stock <= (p.reorderLevel || 10),
     reorderLevel: p.reorderLevel,
     image: p.mainImage?.thumbUrl || p.mainImage?.url,
@@ -102,6 +101,8 @@ const PointOFSaleDetilasPage = () => {
   // Payment
   const [paymentMethod, setPaymentMethod] = useState<"cash" | "card">("cash");
   const [receivedAmount, setReceivedAmount] = useState("");
+  // Extra cash kept from the change (e.g. no ৳5 coin to give back)
+  const [extraCharge, setExtraCharge] = useState<number>(0);
   const [appliedDiscount, setAppliedDiscount] = useState<number>(0);
   const [discountType, setDiscountType] = useState<"percent" | "fixed">(
     "percent"
@@ -434,7 +435,7 @@ const PointOFSaleDetilasPage = () => {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [cart, paymentMethod, receivedAmount]);
+  }, [cart, paymentMethod, receivedAmount, extraCharge]);
 
   // ==================== HANDLERS ====================
 
@@ -574,6 +575,7 @@ const PointOFSaleDetilasPage = () => {
     setCart([]);
     setItemDiscount({});
     setAppliedDiscount(0);
+    setExtraCharge(0);
     toast.success("Cart cleared");
   };
 
@@ -618,15 +620,6 @@ const PointOFSaleDetilasPage = () => {
     return Math.min(appliedDiscount, subtotal);
   };
 
-  const calculateTax = () => {
-    const subtotal =
-      calculateSubtotal() -
-      calculateItemDiscounts() -
-      getMembershipDiscount() -
-      calculateOrderDiscount();
-    return subtotal * 0.05; // 5% tax
-  };
-
   const calculateGrandTotal = () => {
     return (
       calculateSubtotal() -
@@ -636,15 +629,26 @@ const PointOFSaleDetilasPage = () => {
     );
   };
 
-  const getChangeAmount = () => {
+  // Full change before any extra is kept
+  const getRawChangeAmount = () => {
     const received = parseFloat(receivedAmount) || 0;
     return Math.max(0, received - calculateGrandTotal());
   };
+
+  // Extra kept from the change: cash only, never more than the change itself
+  const getExtraCharge = () => {
+    if (paymentMethod !== "cash") return 0;
+    const extra = Math.min(Math.max(0, extraCharge), getRawChangeAmount());
+    return Math.round(extra * 100) / 100;
+  };
+
+  const getChangeAmount = () => getRawChangeAmount() - getExtraCharge();
 
   // Removed closePaymentModal - no longer needed
 
   const processPayment = async () => {
     const grandTotal = calculateGrandTotal();
+    const extra = getExtraCharge();
 
     if (paymentMethod === "cash") {
       const received = parseFloat(receivedAmount) || 0;
@@ -730,11 +734,14 @@ const PointOFSaleDetilasPage = () => {
         payments: [
           {
             method: paymentMethod,
-            amount: grandTotal,
+            amount: grandTotal + extra,
             reference:
               paymentMethod !== "cash" ? `REF-${Date.now()}` : undefined,
           },
         ],
+        extraCharge: extra,
+        // Membership + cart-level discount, so the saved total matches what was charged
+        orderDiscount: getMembershipDiscount() + calculateOrderDiscount(),
       };
 
       const formData = new FormData();
@@ -776,12 +783,12 @@ const PointOFSaleDetilasPage = () => {
         itemDiscounts: calculateItemDiscounts(),
         membershipDiscount: getMembershipDiscount(),
         orderDiscount: calculateOrderDiscount(),
-        tax: calculateTax(),
         grandTotal,
         paymentMethod,
         receivedAmount:
           paymentMethod === "cash" ? parseFloat(receivedAmount) : grandTotal,
         changeAmount: paymentMethod === "cash" ? getChangeAmount() : 0,
+        extraCharge: extra,
       };
 
       setLastInvoice(invoice);
@@ -790,6 +797,7 @@ const PointOFSaleDetilasPage = () => {
       setAppliedDiscount(0);
       setSelectedCustomer(null);
       setReceivedAmount("");
+      setExtraCharge(0);
       setCustomerPhone("");
       setCustomerName("");
       setCustomerEmail("");
@@ -884,6 +892,8 @@ const PointOFSaleDetilasPage = () => {
           sourcingCost: item.sourcingCost,
         })),
         payments: [{ method: "due", amount: 0 }],
+        // Membership + cart-level discount, so the saved due matches the bill
+        orderDiscount: getMembershipDiscount() + calculateOrderDiscount(),
       };
 
       const formData = new FormData();
@@ -919,7 +929,6 @@ const PointOFSaleDetilasPage = () => {
         itemDiscounts: calculateItemDiscounts(),
         membershipDiscount: getMembershipDiscount(),
         orderDiscount: calculateOrderDiscount(),
-        tax: calculateTax(),
         grandTotal,
         paymentMethod: "due",
         receivedAmount: 0,
@@ -1061,7 +1070,6 @@ const PointOFSaleDetilasPage = () => {
           calculateItemDiscounts={calculateItemDiscounts}
           getMembershipDiscount={getMembershipDiscount}
           calculateOrderDiscount={calculateOrderDiscount}
-          calculateTax={calculateTax}
           calculateGrandTotal={calculateGrandTotal}
           selectedCustomer={selectedCustomer}
           setSelectedCustomer={setSelectedCustomer}
@@ -1080,6 +1088,9 @@ const PointOFSaleDetilasPage = () => {
           receivedAmount={receivedAmount}
           setReceivedAmount={setReceivedAmount}
           getChangeAmount={getChangeAmount}
+          getRawChangeAmount={getRawChangeAmount}
+          extraCharge={getExtraCharge()}
+          setExtraCharge={setExtraCharge}
           processPayment={processPayment}
           phoneInputRef={phoneInputRef}
           appliedDiscount={appliedDiscount}

@@ -32,7 +32,6 @@ interface POSCartProps {
   calculateItemDiscounts: () => number;
   getMembershipDiscount: () => number;
   calculateOrderDiscount: () => number;
-  calculateTax: () => number;
   calculateGrandTotal: () => number;
   selectedCustomer: Customer | null;
   setSelectedCustomer: (customer: Customer | null) => void;
@@ -51,6 +50,9 @@ interface POSCartProps {
   receivedAmount: string;
   setReceivedAmount: (val: string) => void;
   getChangeAmount: () => number;
+  getRawChangeAmount: () => number;
+  extraCharge: number;
+  setExtraCharge: (val: number) => void;
   processPayment: () => void;
   phoneInputRef: React.RefObject<HTMLInputElement | null>;
   appliedDiscount: number;
@@ -80,7 +82,6 @@ export const POSCart = ({
   calculateItemDiscounts,
   getMembershipDiscount,
   calculateOrderDiscount,
-  calculateTax,
   calculateGrandTotal,
   selectedCustomer,
   setSelectedCustomer,
@@ -99,6 +100,9 @@ export const POSCart = ({
   receivedAmount,
   setReceivedAmount,
   getChangeAmount,
+  getRawChangeAmount,
+  extraCharge,
+  setExtraCharge,
   processPayment,
   phoneInputRef,
   appliedDiscount,
@@ -658,6 +662,78 @@ export const POSCart = ({
                     }`}
                     placeholder="0"
                   />
+
+                  {/* Extra kept from the change (no coins to give back) */}
+                  {getRawChangeAmount() > 0 && (
+                    <div className="mt-1.5 pt-1.5 border-t border-dashed border-green-300 dark:border-green-700/50">
+                      <div className="flex items-center gap-1">
+                        <span className="text-[11px] font-medium text-gray-500 whitespace-nowrap">
+                          বাড়তি রাখলাম
+                        </span>
+                        <input
+                          type="number"
+                          min={0}
+                          max={getRawChangeAmount()}
+                          value={extraCharge || ""}
+                          onChange={(e) =>
+                            setExtraCharge(
+                              Math.min(
+                                Math.max(0, parseFloat(e.target.value) || 0),
+                                getRawChangeAmount()
+                              )
+                            )
+                          }
+                          className={`w-14 px-1.5 py-0.5 text-xs rounded border outline-none ${
+                            isDarkMode
+                              ? "bg-gray-900 border-green-700 text-white focus:border-green-500"
+                              : "bg-white border-green-300 text-gray-900 focus:border-green-500"
+                          }`}
+                          placeholder="0"
+                        />
+                        {[5, 10].map((amt) => (
+                          <button
+                            key={amt}
+                            type="button"
+                            onClick={() =>
+                              setExtraCharge(Math.min(extraCharge + amt, getRawChangeAmount()))
+                            }
+                            className="px-1.5 py-0.5 text-[10px] font-bold rounded border border-green-400 text-green-700 hover:bg-green-100 dark:text-green-400 dark:hover:bg-green-900/40"
+                          >
+                            +{amt}
+                          </button>
+                        ))}
+                        {/* Keep the loose coins so the change becomes a round ৳10 note amount */}
+                        {getRawChangeAmount() % 10 > 0 && (
+                          <button
+                            type="button"
+                            title="ফেরত ১০-এর গুণিতক করে বাকি খুচরা রেখে দিন"
+                            onClick={() =>
+                              setExtraCharge(Math.round((getRawChangeAmount() % 10) * 100) / 100)
+                            }
+                            className="px-1.5 py-0.5 text-[10px] font-bold rounded border border-green-400 text-green-700 hover:bg-green-100 dark:text-green-400 dark:hover:bg-green-900/40"
+                          >
+                            খুচরা
+                          </button>
+                        )}
+                        {extraCharge > 0 && (
+                          <button
+                            type="button"
+                            title="বাড়তি বাদ দিন"
+                            onClick={() => setExtraCharge(0)}
+                            className="ml-auto text-gray-400 hover:text-red-500"
+                          >
+                            <MdClose className="text-sm" />
+                          </button>
+                        )}
+                      </div>
+                      {extraCharge > 0 && (
+                        <p className="mt-1 text-[10px] font-semibold text-green-700 dark:text-green-400">
+                          মোট {formatCurrency(calculateGrandTotal())} + বাড়তি {formatCurrency(extraCharge)} = নেওয়া হলো{" "}
+                          {formatCurrency(calculateGrandTotal() + extraCharge)}
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
 

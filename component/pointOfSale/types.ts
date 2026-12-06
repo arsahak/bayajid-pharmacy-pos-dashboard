@@ -20,7 +20,6 @@ export interface Product {
   hasExpiry?: boolean;
   expiryDate?: string;
   batchNumber?: string;
-  taxRate?: number;
   isLowStock?: boolean;
   reorderLevel?: number;
   shelf?: string;
@@ -74,11 +73,11 @@ export interface Invoice {
   itemDiscounts: number;
   membershipDiscount: number;
   orderDiscount: number;
-  tax: number;
   grandTotal: number;
   paymentMethod: string;
   receivedAmount: number;
   changeAmount: number;
+  extraCharge?: number; // extra kept from the change; folded into "Total Paid" on the invoice
   isDue?: boolean;
   dueAmount?: number;
 }

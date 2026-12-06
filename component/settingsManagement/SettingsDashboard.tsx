@@ -9,7 +9,6 @@ import {
   MdNotifications,
   MdPayment,
   MdPeople,
-  MdPercent,
   MdReceipt,
   MdSecurity,
   MdSettings,
@@ -27,14 +26,6 @@ const SettingsDashboard = () => {
       icon: MdBusiness,
       color: "blue",
       route: "/settings/general",
-    },
-    {
-      id: "tax",
-      title: "Tax Configuration",
-      description: "Tax rules, rates, and tax-inclusive pricing",
-      icon: MdPercent,
-      color: "green",
-    route: "/settings/tax",
     },
     {
       id: "payment",

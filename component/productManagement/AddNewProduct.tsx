@@ -92,7 +92,6 @@ export default function AddNewProduct() {
     mrp: "", // MRP per Purchase Unit (Box/Pack)
     salesPrice: "", // Selling Price per Selling Unit (Auto from MRP)
     costPerUnit: "", // Calculated Cost per Selling Unit (Auto from Purchase Price)
-    taxRate: "0",
     hsnCode: "",
     discountPercent: "0",
 
@@ -361,7 +360,6 @@ export default function AddNewProduct() {
       if (formData.purchasePriceBox) data.append("purchasePriceBox", formData.purchasePriceBox);
       if (formData.discountPercent)
         data.append("discountPercentage", formData.discountPercent);
-      if (formData.taxRate) data.append("taxRate", formData.taxRate);
       if (formData.hsnCode) data.append("hsnCode", formData.hsnCode);
 
       // Unit conversion fields
@@ -1053,36 +1051,6 @@ export default function AddNewProduct() {
                             <span>⚠️</span> {validationErrors.salesPrice}
                           </p>
                         )}
-                      </div>
-
-                      <div className="hidden md:block">
-                        <label
-                          className={`block text-xs font-bold uppercase mb-1.5 ${
-                            isDarkMode ? "text-gray-400" : "text-slate-500"
-                          }`}
-                        >
-                          Tax %
-                        </label>
-                        <div className="relative">
-                          <input
-                            type="number"
-                            name="taxRate"
-                            value={formData.taxRate}
-                            onChange={handleChange}
-                            className={`w-full h-10 pl-3 pr-8 rounded-lg border focus:ring-2 focus:ring-indigo-500 ${
-                              isDarkMode
-                                ? "bg-gray-800 border-gray-700 text-white"
-                                : "bg-white border-slate-300 text-slate-900"
-                            }`}
-                            placeholder="0"
-                          />
-                          <MdPercent
-                            className={`absolute right-3 top-3 ${
-                              isDarkMode ? "text-gray-500" : "text-slate-400"
-                            }`}
-                            size={14}
-                          />
-                        </div>
                       </div>
                     </div>
 

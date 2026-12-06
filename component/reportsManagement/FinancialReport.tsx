@@ -24,7 +24,7 @@ interface FinancialData {
     netProfit: number;
     profitMargin: number;
     totalDiscount: number;
-    totalTax: number;
+    totalExtraCharge?: number;
     totalOrders: number;
   };
   paymentBreakdown: Record<string, number>;
@@ -370,10 +370,10 @@ const FinancialReport = () => {
                   <span
                     className={isDarkMode ? "text-gray-300" : "text-gray-700"}
                   >
-                    Tax Collected
+                    বাড়তি আদায় (অন্যান্য আয়)
                   </span>
-                  <span className="font-semibold text-blue-600">
-                    {formatCurrency(reportData.summary.totalTax)}
+                  <span className="font-semibold text-emerald-600">
+                    +{formatCurrency(reportData.summary.totalExtraCharge || 0)}
                   </span>
                 </div>
                 <div className="flex justify-between items-center pt-4 border-t-2 border-gray-300 dark:border-gray-600">

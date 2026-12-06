@@ -20,12 +20,26 @@ interface SalesReportData {
   summary: {
     totalSales: number;
     totalDiscount: number;
-    totalTax: number;
     subtotal: number;
     totalOrders: number;
     totalItems: number;
     averageOrderValue: number;
+    totalExtraCharge?: number;
   };
+  // Extra cash kept from change (not shown on invoices)
+  extraCharge?: {
+    total: number;
+    byDay: Array<{ date: string; total: number }>;
+    byCashier: Array<{ name: string; count: number; total: number }>;
+  };
+  sales?: Array<{
+    _id: string;
+    saleNo: string;
+    createdAt: string;
+    total: number;
+    extraCharge?: number;
+    cashierId?: { name?: string } | null;
+  }>;
   groupedData: Array<{
     period: string;
     sales: number;
@@ -125,6 +139,7 @@ const SalesReport = () => {
       ["Total Sales", reportData.summary.totalSales],
       ["Total Orders", reportData.summary.totalOrders],
       ["Average Order Value", reportData.summary.averageOrderValue],
+      ["Extra Collected (kept change)", reportData.summary.totalExtraCharge || 0],
       [""],
       ["Top Products"],
       ["Product", "Quantity Sold", "Revenue"],
@@ -406,6 +421,85 @@ const SalesReport = () => {
               </div>
             </div>
           </div>
+
+          {/* Extra cash kept from change (not shown on invoices) */}
+          {(reportData.extraCharge?.total || 0) > 0 && (
+            <div
+              className={`rounded-lg border-2 p-4 mb-6 ${
+                isDarkMode ? "bg-gray-800 border-gray-700" : "bg-white border-gray-200"
+              }`}
+            >
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <h3 className={`text-lg font-bold ${isDarkMode ? "text-gray-100" : "text-gray-900"}`}>
+                    বাড়তি আদায়
+                  </h3>
+                  <p className={`text-xs ${isDarkMode ? "text-gray-400" : "text-gray-500"}`}>
+                    খুচরা ফেরত না দিয়ে রাখা টাকা (এই সময়ের মধ্যে)
+                  </p>
+                </div>
+                <p className="text-2xl font-bold text-emerald-600">
+                  {formatCurrency(reportData.extraCharge!.total)}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 text-sm">
+                {/* By cashier */}
+                <div>
+                  <p className={`font-semibold mb-2 ${isDarkMode ? "text-gray-300" : "text-gray-700"}`}>
+                    ক্যাশিয়ার অনুযায়ী
+                  </p>
+                  {reportData.extraCharge!.byCashier.map((c) => (
+                    <div key={c.name} className="flex justify-between py-1 border-b border-dashed border-gray-200 dark:border-gray-700">
+                      <span className={isDarkMode ? "text-gray-300" : "text-gray-700"}>
+                        {c.name} ({c.count} বার)
+                      </span>
+                      <span className="font-semibold text-emerald-600">{formatCurrency(c.total)}</span>
+                    </div>
+                  ))}
+                </div>
+
+                {/* By day */}
+                <div>
+                  <p className={`font-semibold mb-2 ${isDarkMode ? "text-gray-300" : "text-gray-700"}`}>
+                    দিন অনুযায়ী
+                  </p>
+                  <div className="max-h-48 overflow-y-auto">
+                    {[...reportData.extraCharge!.byDay].reverse().map((d) => (
+                      <div key={d.date} className="flex justify-between py-1 border-b border-dashed border-gray-200 dark:border-gray-700">
+                        <span className={isDarkMode ? "text-gray-300" : "text-gray-700"}>{d.date}</span>
+                        <span className="font-semibold text-emerald-600">{formatCurrency(d.total)}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* By invoice (recent sales in the report) */}
+                <div>
+                  <p className={`font-semibold mb-2 ${isDarkMode ? "text-gray-300" : "text-gray-700"}`}>
+                    ইনভয়েস অনুযায়ী (সাম্প্রতিক)
+                  </p>
+                  <div className="max-h-48 overflow-y-auto">
+                    {(reportData.sales || [])
+                      .filter((sale) => (sale.extraCharge || 0) > 0)
+                      .map((sale) => (
+                        <div key={sale._id} className="flex justify-between gap-2 py-1 border-b border-dashed border-gray-200 dark:border-gray-700">
+                          <span className={`truncate ${isDarkMode ? "text-gray-300" : "text-gray-700"}`} title={sale.saleNo}>
+                            {sale.saleNo}
+                            <span className="block text-[10px] text-gray-400">
+                              {new Date(sale.createdAt).toLocaleString()} · বিল {formatCurrency(sale.total)}
+                            </span>
+                          </span>
+                          <span className="font-semibold text-emerald-600 whitespace-nowrap">
+                            +{formatCurrency(sale.extraCharge || 0)}
+                          </span>
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Two Column Layout */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

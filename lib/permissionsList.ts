@@ -345,11 +345,6 @@ export const permissionCategories: PermissionCategory[] = [
         description: "Configure payment options",
       },
       {
-        key: "canManageTaxSettings",
-        label: "Manage Tax Settings",
-        description: "Configure tax rates",
-      },
-      {
         key: "canManageReceiptSettings",
         label: "Manage Receipt Settings",
         description: "Configure receipt templates",
