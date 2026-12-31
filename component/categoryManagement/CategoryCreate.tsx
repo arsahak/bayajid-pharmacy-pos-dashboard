@@ -134,7 +134,7 @@ export default function CategoryCreate() {
   if (!user) return null;
 
   const canAddCategories =
-    user.role === "super_admin" || user.permissions?.canAddProducts;
+    user.role === "super_admin" || user.permissions?.canAddProducts || user.permissions?.canManageCategories;
 
   if (!canAddCategories) {
     return (

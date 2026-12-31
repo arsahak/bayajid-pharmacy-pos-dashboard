@@ -391,12 +391,14 @@ const SalesList = () => {
             Export
           </button>
 
-          <button
-            onClick={() => router.push("/sales/add-sale")}
-            className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-purple-700 text-white hover:from-purple-700 hover:to-purple-800 transition-all shadow-lg hover:shadow-xl flex items-center gap-2 font-medium"
-          >
-            + Add Sale
-          </button>
+          <PermissionGuard permission="canCreateSales">
+            <button
+              onClick={() => router.push("/sales/add-sale")}
+              className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-purple-700 text-white hover:from-purple-700 hover:to-purple-800 transition-all shadow-lg hover:shadow-xl flex items-center gap-2 font-medium"
+            >
+              + Add Sale
+            </button>
+          </PermissionGuard>
         </div>
 
         {/* Date Range Filters */}
@@ -602,30 +604,34 @@ const SalesList = () => {
                         >
                           <MdVisibility size={18} />
                         </button>
-                        <button
-                          onClick={() =>
-                            router.push(`/sales/edit-sale/${sale._id}`)
-                          }
-                          className={`p-2 rounded-lg transition-colors ${
-                            isDarkMode
-                              ? "hover:bg-gray-600 text-gray-400 hover:text-green-400"
-                              : "hover:bg-green-50 text-gray-400 hover:text-green-600"
-                          }`}
-                          title="Edit"
-                        >
-                          <MdEdit size={18} />
-                        </button>
-                        <button
-                          onClick={() => handleDelete(sale._id, sale.saleNo)}
-                          className={`p-2 rounded-lg transition-colors ${
-                            isDarkMode
-                              ? "hover:bg-gray-600 text-gray-400 hover:text-red-400"
-                              : "hover:bg-red-50 text-gray-400 hover:text-red-600"
-                          }`}
-                          title="Cancel"
-                        >
-                          <MdDelete size={18} />
-                        </button>
+                        <PermissionGuard permission="canEditSales">
+                          <button
+                            onClick={() =>
+                              router.push(`/sales/edit-sale/${sale._id}`)
+                            }
+                            className={`p-2 rounded-lg transition-colors ${
+                              isDarkMode
+                                ? "hover:bg-gray-600 text-gray-400 hover:text-green-400"
+                                : "hover:bg-green-50 text-gray-400 hover:text-green-600"
+                            }`}
+                            title="Edit"
+                          >
+                            <MdEdit size={18} />
+                          </button>
+                        </PermissionGuard>
+                        <PermissionGuard permission="canDeleteSales">
+                          <button
+                            onClick={() => handleDelete(sale._id, sale.saleNo)}
+                            className={`p-2 rounded-lg transition-colors ${
+                              isDarkMode
+                                ? "hover:bg-gray-600 text-gray-400 hover:text-red-400"
+                                : "hover:bg-red-50 text-gray-400 hover:text-red-600"
+                            }`}
+                            title="Cancel"
+                          >
+                            <MdDelete size={18} />
+                          </button>
+                        </PermissionGuard>
                       </div>
                     </td>
                   </tr>

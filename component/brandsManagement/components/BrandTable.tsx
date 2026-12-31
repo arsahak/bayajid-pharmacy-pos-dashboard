@@ -1,3 +1,4 @@
+import PermissionGuard from "@/component/PermissionGuard";
 import {
   MdArrowDownward,
   MdArrowUpward,
@@ -242,28 +243,32 @@ export default function BrandTable({
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex items-center justify-end gap-2">
-                      <button
-                        onClick={() => onEdit(brand._id)}
-                        className={`p-2 rounded-lg transition-colors ${
-                          isDarkMode
-                            ? "hover:bg-gray-700 text-gray-400 hover:text-gray-200"
-                            : "hover:bg-slate-100 text-slate-500 hover:text-slate-700"
-                        }`}
-                        title="Edit brand"
-                      >
-                        <MdEdit size={18} />
-                      </button>
-                      <button
-                        onClick={() => onDelete(brand._id)}
-                        className={`p-2 rounded-lg transition-colors ${
-                          isDarkMode
-                            ? "hover:bg-red-900/30 text-gray-400 hover:text-red-400"
-                            : "hover:bg-red-50 text-slate-500 hover:text-red-600"
-                        }`}
-                        title="Delete brand"
-                      >
-                        <MdDelete size={18} />
-                      </button>
+                      <PermissionGuard permission={["canEditProducts", "canManageCategories"]}>
+                        <button
+                          onClick={() => onEdit(brand._id)}
+                          className={`p-2 rounded-lg transition-colors ${
+                            isDarkMode
+                              ? "hover:bg-gray-700 text-gray-400 hover:text-gray-200"
+                              : "hover:bg-slate-100 text-slate-500 hover:text-slate-700"
+                          }`}
+                          title="Edit brand"
+                        >
+                          <MdEdit size={18} />
+                        </button>
+                      </PermissionGuard>
+                      <PermissionGuard permission={["canDeleteProducts", "canManageCategories"]}>
+                        <button
+                          onClick={() => onDelete(brand._id)}
+                          className={`p-2 rounded-lg transition-colors ${
+                            isDarkMode
+                              ? "hover:bg-red-900/30 text-gray-400 hover:text-red-400"
+                              : "hover:bg-red-50 text-slate-500 hover:text-red-600"
+                          }`}
+                          title="Delete brand"
+                        >
+                          <MdDelete size={18} />
+                        </button>
+                      </PermissionGuard>
                     </div>
                   </td>
                 </tr>

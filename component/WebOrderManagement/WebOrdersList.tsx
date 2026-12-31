@@ -1,4 +1,5 @@
 "use client";
+import PermissionGuard from "@/component/PermissionGuard";
 import { useSidebar } from "@/lib/SidebarContext";
 import { useLanguage } from "@/lib/LanguageContext";
 import { getTranslation } from "@/lib/translations";
@@ -6,6 +7,7 @@ import { getAllWebOrders, confirmWebOrder, cancelWebOrder } from "@/app/actions/
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
+import { NEW_ORDER_EVENT } from "@/component/layout/NotificationBell";
 import ProtectedRoute from "@/component/ProtectedRoute";
 import WebOrdersListSkeleton from "./WebOrdersListSkeleton";
 import {
@@ -80,6 +82,12 @@ const WebOrdersList = () => {
   useEffect(() => {
     if (mounted) fetchOrders();
   }, [fetchOrders, mounted]);
+
+  // A new website order came in while this page is open
+  useEffect(() => {
+    window.addEventListener(NEW_ORDER_EVENT, fetchOrders);
+    return () => window.removeEventListener(NEW_ORDER_EVENT, fetchOrders);
+  }, [fetchOrders]);
 
   const handleSearch = () => {
     setPagination((prev) => ({ ...prev, page: 1 }));
@@ -333,32 +341,36 @@ const WebOrdersList = () => {
                               <MdVisibility size={18} />
                             </button>
                             {order.status === "pending" && (
-                              <button
-                                onClick={() => handleConfirm(order._id, order.orderNo)}
-                                disabled={actioningId === order._id}
-                                className={`p-2 rounded-lg transition-colors disabled:opacity-50 ${
-                                  isDarkMode
-                                    ? "hover:bg-gray-600 text-gray-400 hover:text-green-400"
-                                    : "hover:bg-green-50 text-gray-400 hover:text-green-600"
-                                }`}
-                                title={t("confirm")}
-                              >
-                                <MdCheckCircle size={18} />
-                              </button>
+                              <PermissionGuard permission="canApproveOrders">
+                                <button
+                                  onClick={() => handleConfirm(order._id, order.orderNo)}
+                                  disabled={actioningId === order._id}
+                                  className={`p-2 rounded-lg transition-colors disabled:opacity-50 ${
+                                    isDarkMode
+                                      ? "hover:bg-gray-600 text-gray-400 hover:text-green-400"
+                                      : "hover:bg-green-50 text-gray-400 hover:text-green-600"
+                                  }`}
+                                  title={t("confirm")}
+                                >
+                                  <MdCheckCircle size={18} />
+                                </button>
+                              </PermissionGuard>
                             )}
                             {!["completed", "cancelled"].includes(order.status) && (
-                              <button
-                                onClick={() => handleCancel(order._id, order.orderNo)}
-                                disabled={actioningId === order._id}
-                                className={`p-2 rounded-lg transition-colors disabled:opacity-50 ${
-                                  isDarkMode
-                                    ? "hover:bg-gray-600 text-gray-400 hover:text-red-400"
-                                    : "hover:bg-red-50 text-gray-400 hover:text-red-600"
-                                }`}
-                                title={t("cancel")}
-                              >
-                                <MdCancel size={18} />
-                              </button>
+                              <PermissionGuard permission="canCancelOrders">
+                                <button
+                                  onClick={() => handleCancel(order._id, order.orderNo)}
+                                  disabled={actioningId === order._id}
+                                  className={`p-2 rounded-lg transition-colors disabled:opacity-50 ${
+                                    isDarkMode
+                                      ? "hover:bg-gray-600 text-gray-400 hover:text-red-400"
+                                      : "hover:bg-red-50 text-gray-400 hover:text-red-600"
+                                  }`}
+                                  title={t("cancel")}
+                                >
+                                  <MdCancel size={18} />
+                                </button>
+                              </PermissionGuard>
                             )}
                           </div>
                         </td>

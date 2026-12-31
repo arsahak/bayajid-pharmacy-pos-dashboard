@@ -1,3 +1,4 @@
+import PermissionGuard from "@/component/PermissionGuard";
 import {
   MdSearch,
   MdRefresh,
@@ -121,13 +122,15 @@ export const InventoryFilters = ({
             Refresh
           </button>
 
-          <button
-            onClick={onNavigateToAdjustments}
-            className="px-4 py-2.5 rounded-xl bg-green-600 text-white hover:bg-green-700 transition-all hover:shadow-lg hover:shadow-green-500/30 flex items-center gap-2 font-medium"
-          >
-            <MdAdd />
-            Adjustments
-          </button>
+          <PermissionGuard permission={["canAdjustStock", "canManageInventory"]}>
+            <button
+              onClick={onNavigateToAdjustments}
+              className="px-4 py-2.5 rounded-xl bg-green-600 text-white hover:bg-green-700 transition-all hover:shadow-lg hover:shadow-green-500/30 flex items-center gap-2 font-medium"
+            >
+              <MdAdd />
+              Adjustments
+            </button>
+          </PermissionGuard>
 
           <button
             onClick={onNavigateToLowStock}

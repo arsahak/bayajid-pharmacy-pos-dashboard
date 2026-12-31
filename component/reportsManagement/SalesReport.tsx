@@ -1,4 +1,5 @@
 "use client";
+import PermissionGuard from "@/component/PermissionGuard";
 import { useSidebar } from "@/lib/SidebarContext";
 import { getAllStores } from "@/app/actions/stores";
 import { getSalesReport } from "@/app/actions/reports";
@@ -290,13 +291,15 @@ const SalesReport = () => {
               <MdRefresh />
               Refresh
             </button>
-            <button
-              onClick={exportReport}
-              disabled={!reportData}
-              className="px-4 py-2 rounded-lg bg-green-600 text-white hover:bg-green-700 disabled:opacity-50"
-            >
-              <MdDownload />
-            </button>
+            <PermissionGuard permission="canExportReports">
+              <button
+                onClick={exportReport}
+                disabled={!reportData}
+                className="px-4 py-2 rounded-lg bg-green-600 text-white hover:bg-green-700 disabled:opacity-50"
+              >
+                <MdDownload />
+              </button>
+            </PermissionGuard>
           </div>
         </div>
       </div>

@@ -1,4 +1,5 @@
 "use client";
+import PermissionGuard from "@/component/PermissionGuard";
 import { getCustomerById, updateCustomer, deleteCustomer, Prescription } from "@/app/actions/customers";
 import { useSidebar } from "@/lib/SidebarContext";
 import { useRouter } from "next/navigation";
@@ -221,31 +222,37 @@ const ViewCustomerPage = ({ customerId }: ViewCustomerPageProps) => {
 
             {/* Action Buttons */}
             <div className="flex gap-3">
-              <button
-                onClick={() => router.push(`/customers/edit-customer/${customer._id}`)}
-                className="px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 text-white hover:from-blue-700 hover:to-blue-800 transition-all shadow-lg hover:shadow-xl flex items-center gap-2 font-medium"
-              >
-                <MdEdit />
-                Edit
-              </button>
-              <button
-                onClick={handleToggleBlock}
-                className={`px-6 py-3 rounded-xl ${
-                  customer.isActive
-                    ? "bg-gradient-to-r from-orange-600 to-orange-700 hover:from-orange-700 hover:to-orange-800"
-                    : "bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800"
-                } text-white transition-all shadow-lg hover:shadow-xl flex items-center gap-2 font-medium`}
-              >
-                {customer.isActive ? <MdBlock /> : <MdLockOpen />}
-                {customer.isActive ? "Block" : "Unblock"}
-              </button>
-              <button
-                onClick={handleDelete}
-                className="px-6 py-3 rounded-xl bg-gradient-to-r from-red-600 to-red-700 text-white hover:from-red-700 hover:to-red-800 transition-all shadow-lg hover:shadow-xl flex items-center gap-2 font-medium"
-              >
-                <MdDelete />
-                Delete
-              </button>
+              <PermissionGuard permission="canEditCustomers">
+                <button
+                  onClick={() => router.push(`/customers/edit-customer/${customer._id}`)}
+                  className="px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 text-white hover:from-blue-700 hover:to-blue-800 transition-all shadow-lg hover:shadow-xl flex items-center gap-2 font-medium"
+                >
+                  <MdEdit />
+                  Edit
+                </button>
+              </PermissionGuard>
+              <PermissionGuard permission="canEditCustomers">
+                <button
+                  onClick={handleToggleBlock}
+                  className={`px-6 py-3 rounded-xl ${
+                    customer.isActive
+                      ? "bg-gradient-to-r from-orange-600 to-orange-700 hover:from-orange-700 hover:to-orange-800"
+                      : "bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800"
+                  } text-white transition-all shadow-lg hover:shadow-xl flex items-center gap-2 font-medium`}
+                >
+                  {customer.isActive ? <MdBlock /> : <MdLockOpen />}
+                  {customer.isActive ? "Block" : "Unblock"}
+                </button>
+              </PermissionGuard>
+              <PermissionGuard permission="canDeleteCustomers">
+                <button
+                  onClick={handleDelete}
+                  className="px-6 py-3 rounded-xl bg-gradient-to-r from-red-600 to-red-700 text-white hover:from-red-700 hover:to-red-800 transition-all shadow-lg hover:shadow-xl flex items-center gap-2 font-medium"
+                >
+                  <MdDelete />
+                  Delete
+                </button>
+              </PermissionGuard>
             </div>
           </div>
         </div>

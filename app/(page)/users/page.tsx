@@ -1,5 +1,6 @@
 "use client";
 
+import { canChangeUser } from "@/lib/rolePresets";
 import { deleteUser, getAllUsers } from "@/app/actions/users";
 import { UserListSkeleton } from "@/component/userManagement/components/UserListSkeleton";
 import { useSidebar } from "@/lib/SidebarContext";
@@ -516,6 +517,7 @@ export default function UsersPage() {
                                   <MdVisibility size={18} />
                                 </Link>
                               </PermissionGuard>
+                              {canChangeUser(user, userItem) && (
                               <PermissionGuard permission="canEditUsers">
                                 <Link
                                   href={`/users/${userItem._id}/edit`}
@@ -529,6 +531,8 @@ export default function UsersPage() {
                                   <MdEdit size={18} />
                                 </Link>
                               </PermissionGuard>
+                              )}
+                              {user.id !== userItem._id && canChangeUser(user, userItem) && (
                               <PermissionGuard permission="canDeleteUsers">
                                 <button
                                   onClick={() => handleDelete(userItem._id)}
@@ -542,6 +546,7 @@ export default function UsersPage() {
                                   <MdDelete size={18} />
                                 </button>
                               </PermissionGuard>
+                              )}
                             </div>
                           </td>
                         </tr>

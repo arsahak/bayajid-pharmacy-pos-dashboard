@@ -1,4 +1,5 @@
 "use client";
+import PermissionGuard from "@/component/PermissionGuard";
 import { useSidebar } from "@/lib/SidebarContext";
 import { getAllSales, getSalesStats } from "@/app/actions/sales";
 import { getAllStores } from "@/app/actions/stores";
@@ -597,15 +598,17 @@ const SalesHistory = () => {
                         >
                           <MdVisibility className="text-xl" />
                         </button>
-                        <button
-                          onClick={() =>
-                            router.push(`/sales/edit-sale/${sale._id}`)
-                          }
-                          className="p-2 rounded-lg text-green-600 hover:bg-green-50 transition-colors"
-                          title="Edit"
-                        >
-                          <MdEdit className="text-xl" />
-                        </button>
+                        <PermissionGuard permission="canEditSales">
+                          <button
+                            onClick={() =>
+                              router.push(`/sales/edit-sale/${sale._id}`)
+                            }
+                            className="p-2 rounded-lg text-green-600 hover:bg-green-50 transition-colors"
+                            title="Edit"
+                          >
+                            <MdEdit className="text-xl" />
+                          </button>
+                        </PermissionGuard>
                       </div>
                     </td>
                   </tr>

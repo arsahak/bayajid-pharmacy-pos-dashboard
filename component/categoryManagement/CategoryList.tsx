@@ -129,11 +129,11 @@ export default function CategoryList() {
   }, [categories]);
 
   const canAddCategories =
-    user?.role === "super_admin" || user?.permissions?.canAddProducts || false;
+    user?.role === "super_admin" || user?.permissions?.canAddProducts || user?.permissions?.canManageCategories || false;
   const canEditCategories =
-    user?.role === "super_admin" || user?.permissions?.canEditProducts || false;
+    user?.role === "super_admin" || user?.permissions?.canEditProducts || user?.permissions?.canManageCategories || false;
   const canDeleteCategories =
-    user?.role === "super_admin" || user?.permissions?.canDeleteProducts || false;
+    user?.role === "super_admin" || user?.permissions?.canDeleteProducts || user?.permissions?.canManageCategories || false;
 
   if (!user) return null;
 

@@ -1,4 +1,5 @@
 "use client";
+import { useStore } from "@/lib/store";
 import { useSidebar } from "@/lib/SidebarContext";
 import { getSaleById, updateSale } from "@/app/actions/sales";
 import { useEffect, useState } from "react";
@@ -20,6 +21,7 @@ interface EditSaleProps {
 const EditSale = ({ saleId }: EditSaleProps) => {
   const { isDarkMode } = useSidebar();
   const router = useRouter();
+  const canRefund = useStore((state) => state.hasPermission("canProcessRefunds"));
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [sale, setSale] = useState<any>(null);
@@ -215,8 +217,12 @@ const EditSale = ({ saleId }: EditSaleProps) => {
                 {/* Without this a due sale looks "Completed" and cannot be set to it */}
                 {sale.status === "due" && <option value="due">Due</option>}
                 <option value="completed">Completed</option>
-                <option value="refunded">Refunded</option>
-                <option value="partially_refunded">Partially Refunded</option>
+                {(canRefund || sale.status === "refunded") && (
+                  <option value="refunded">Refunded</option>
+                )}
+                {(canRefund || sale.status === "partially_refunded") && (
+                  <option value="partially_refunded">Partially Refunded</option>
+                )}
               </select>
             </div>
 

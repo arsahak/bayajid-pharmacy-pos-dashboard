@@ -1,5 +1,7 @@
 "use client";
+import { pagePermissions } from "@/lib/pageAccess";
 import { useSidebar } from "@/lib/SidebarContext";
+import { useStore } from "@/lib/store";
 import { useRouter } from "next/navigation";
 import {
   MdTrendingUp,
@@ -14,6 +16,7 @@ import {
 const ReportsDashboard = () => {
   const { isDarkMode } = useSidebar();
   const router = useRouter();
+  const { hasPermission } = useStore();
 
   const reportCategories = [
     {
@@ -179,7 +182,7 @@ const ReportsDashboard = () => {
 
       {/* Report Categories Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {reportCategories.map((category) => {
+        {reportCategories.filter((c) => pagePermissions(c.route).some(hasPermission)).map((category) => {
           const Icon = category.icon;
           const colors = getColorClasses(category.color);
 

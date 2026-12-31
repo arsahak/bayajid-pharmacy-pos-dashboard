@@ -1,4 +1,5 @@
 "use client";
+import PermissionGuard from "@/component/PermissionGuard";
 import { getAllCustomers, deleteCustomer, updateCustomer } from "@/app/actions/customers";
 import { useSidebar } from "@/lib/SidebarContext";
 import { useRouter } from "next/navigation";
@@ -311,13 +312,15 @@ const CustomersDetials = () => {
             </div>
 
             {/* Add Button */}
-            <button
-              onClick={() => router.push("/customers/create-customer")}
-              className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all shadow-lg hover:shadow-xl whitespace-nowrap font-medium"
-            >
-              <MdAdd className="text-xl" />
-              Add Customer
-            </button>
+            <PermissionGuard permission="canAddCustomers">
+              <button
+                onClick={() => router.push("/customers/create-customer")}
+                className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all shadow-lg hover:shadow-xl whitespace-nowrap font-medium"
+              >
+                <MdAdd className="text-xl" />
+                Add Customer
+              </button>
+            </PermissionGuard>
           </div>
         </div>
 
@@ -533,51 +536,57 @@ const CustomersDetials = () => {
                         >
                           <MdVisibility className="text-xl" />
                         </button>
-                        <button
-                          onClick={() =>
-                            router.push(
-                              `/customers/edit-customer/${customer._id}`
-                            )
-                          }
-                          className={`p-2 rounded-lg ${
-                            isDarkMode
-                              ? "hover:bg-gray-600 text-blue-400"
-                              : "hover:bg-gray-100 text-blue-600"
-                          } transition-colors`}
-                          title="Edit"
-                        >
-                          <MdEdit className="text-xl" />
-                        </button>
-                        <button
-                          onClick={() => handleToggleBlock(customer)}
-                          className={`p-2 rounded-lg ${
-                            customer.isActive
-                              ? isDarkMode
-                                ? "hover:bg-gray-600 text-orange-400"
-                                : "hover:bg-gray-100 text-orange-600"
-                              : isDarkMode
-                              ? "hover:bg-gray-600 text-green-400"
-                              : "hover:bg-gray-100 text-green-600"
-                          } transition-colors`}
-                          title={customer.isActive ? "Block" : "Unblock"}
-                        >
-                          {customer.isActive ? (
-                            <MdBlock className="text-xl" />
-                          ) : (
-                            <MdLockOpen className="text-xl" />
-                          )}
-                        </button>
-                        <button
-                          onClick={() => handleDelete(customer)}
-                          className={`p-2 rounded-lg ${
-                            isDarkMode
-                              ? "hover:bg-gray-600 text-red-400"
-                              : "hover:bg-gray-100 text-red-600"
-                          } transition-colors`}
-                          title="Delete"
-                        >
-                          <MdDelete className="text-xl" />
-                        </button>
+                        <PermissionGuard permission="canEditCustomers">
+                          <button
+                            onClick={() =>
+                              router.push(
+                                `/customers/edit-customer/${customer._id}`
+                              )
+                            }
+                            className={`p-2 rounded-lg ${
+                              isDarkMode
+                                ? "hover:bg-gray-600 text-blue-400"
+                                : "hover:bg-gray-100 text-blue-600"
+                            } transition-colors`}
+                            title="Edit"
+                          >
+                            <MdEdit className="text-xl" />
+                          </button>
+                        </PermissionGuard>
+                        <PermissionGuard permission="canEditCustomers">
+                          <button
+                            onClick={() => handleToggleBlock(customer)}
+                            className={`p-2 rounded-lg ${
+                              customer.isActive
+                                ? isDarkMode
+                                  ? "hover:bg-gray-600 text-orange-400"
+                                  : "hover:bg-gray-100 text-orange-600"
+                                : isDarkMode
+                                ? "hover:bg-gray-600 text-green-400"
+                                : "hover:bg-gray-100 text-green-600"
+                            } transition-colors`}
+                            title={customer.isActive ? "Block" : "Unblock"}
+                          >
+                            {customer.isActive ? (
+                              <MdBlock className="text-xl" />
+                            ) : (
+                              <MdLockOpen className="text-xl" />
+                            )}
+                          </button>
+                        </PermissionGuard>
+                        <PermissionGuard permission="canDeleteCustomers">
+                          <button
+                            onClick={() => handleDelete(customer)}
+                            className={`p-2 rounded-lg ${
+                              isDarkMode
+                                ? "hover:bg-gray-600 text-red-400"
+                                : "hover:bg-gray-100 text-red-600"
+                            } transition-colors`}
+                            title="Delete"
+                          >
+                            <MdDelete className="text-xl" />
+                          </button>
+                        </PermissionGuard>
                       </div>
                     </td>
                   </tr>

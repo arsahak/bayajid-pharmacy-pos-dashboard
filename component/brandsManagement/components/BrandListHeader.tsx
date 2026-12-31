@@ -1,3 +1,4 @@
+import PermissionGuard from "@/component/PermissionGuard";
 import { MdAdd, MdBusiness } from "react-icons/md";
 
 interface BrandListHeaderProps {
@@ -55,12 +56,14 @@ export default function BrandListHeader({
 
           {/* Right Section - Add Button */}
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            <button
-              onClick={onAddNew}
-              className="px-4 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-sm font-medium bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 shadow-lg shadow-indigo-500/20 flex items-center gap-1.5 sm:gap-2 transition-all transform active:scale-95"
-            >
-              <MdAdd size={18} /> <span>Add Brand</span>
-            </button>
+            <PermissionGuard permission={["canAddProducts", "canManageCategories"]}>
+              <button
+                onClick={onAddNew}
+                className="px-4 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-sm font-medium bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 shadow-lg shadow-indigo-500/20 flex items-center gap-1.5 sm:gap-2 transition-all transform active:scale-95"
+              >
+                <MdAdd size={18} /> <span>Add Brand</span>
+              </button>
+            </PermissionGuard>
           </div>
         </div>
       </div>

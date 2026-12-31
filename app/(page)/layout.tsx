@@ -31,7 +31,8 @@ export default function RootLayout({
         suppressHydrationWarning
       >
         <LayoutWrapper>{children}</LayoutWrapper>
-        <Toaster position="bottom-right" />
+        {/* top: notifications of the bell start below the top bar */}
+        <Toaster position="bottom-right" containerStyle={{ top: 72 }} />
       </body>
     </html>
   );

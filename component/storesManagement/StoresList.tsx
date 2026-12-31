@@ -1,4 +1,5 @@
 "use client";
+import PermissionGuard from "@/component/PermissionGuard";
 import { useSidebar } from "@/lib/SidebarContext";
 import { getAllStores, deleteStore } from "@/app/actions/stores";
 import { useEffect, useState } from "react";
@@ -141,13 +142,15 @@ const StoresList = () => {
                 <MdRefresh />
                 Refresh
               </button>
-              <button
-                onClick={() => router.push("/stores/add")}
-                className="px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 text-white hover:from-blue-700 hover:to-blue-800 transition-all shadow-lg hover:shadow-xl flex items-center gap-2 font-medium"
-              >
-                <MdAdd />
-                Add Store
-              </button>
+              <PermissionGuard permission="canAddStores">
+                <button
+                  onClick={() => router.push("/stores/add")}
+                  className="px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 text-white hover:from-blue-700 hover:to-blue-800 transition-all shadow-lg hover:shadow-xl flex items-center gap-2 font-medium"
+                >
+                  <MdAdd />
+                  Add Store
+                </button>
+              </PermissionGuard>
             </div>
           </div>
         </div>
@@ -194,13 +197,15 @@ const StoresList = () => {
             >
               Add your first store to get started
             </p>
-            <button
-              onClick={() => router.push("/stores/add")}
-              className="px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 text-white hover:from-blue-700 hover:to-blue-800 transition-all shadow-lg hover:shadow-xl inline-flex items-center gap-2 font-medium"
-            >
-              <MdAdd />
-              Add First Store
-            </button>
+            <PermissionGuard permission="canAddStores">
+              <button
+                onClick={() => router.push("/stores/add")}
+                className="px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 text-white hover:from-blue-700 hover:to-blue-800 transition-all shadow-lg hover:shadow-xl inline-flex items-center gap-2 font-medium"
+              >
+                <MdAdd />
+                Add First Store
+              </button>
+            </PermissionGuard>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -279,15 +284,15 @@ const StoresList = () => {
                         isDarkMode ? "text-gray-300" : "text-gray-700"
                       }`}
                     >
-                      {store.address.street}
+                      {store.address?.street}
                     </p>
                     <p
                       className={`text-xs ${
                         isDarkMode ? "text-gray-400" : "text-gray-600"
                       }`}
                     >
-                      {store.address.city}, {store.address.state}{" "}
-                      {store.address.zipCode}
+                      {[store.address?.city, store.address?.state].filter(Boolean).join(", ")}{" "}
+                      {store.address?.zipCode}
                     </p>
                   </div>
                 </div>
@@ -361,27 +366,33 @@ const StoresList = () => {
                       : "bg-gray-50 border-gray-200"
                   }`}
                 >
-                  <button
-                    onClick={() => router.push(`/stores/settings/${store._id}`)}
-                    className="flex-1 px-3 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 text-white hover:from-blue-700 hover:to-blue-800 transition-all shadow-lg hover:shadow-xl flex items-center justify-center gap-2 text-sm font-medium"
-                  >
-                    <MdSettings />
-                    Settings
-                  </button>
-                  <button
-                    onClick={() => router.push(`/stores/settings/${store._id}`)}
-                    className="px-3 py-2 rounded-xl bg-gradient-to-r from-gray-600 to-gray-700 text-white hover:from-gray-700 hover:to-gray-800 transition-all shadow-lg hover:shadow-xl"
-                    title="Edit"
-                  >
-                    <MdEdit />
-                  </button>
-                  <button
-                    onClick={() => setDeleteConfirm(store._id)}
-                    className="px-3 py-2 rounded-xl bg-gradient-to-r from-red-600 to-red-700 text-white hover:from-red-700 hover:to-red-800 transition-all shadow-lg hover:shadow-xl"
-                    title="Delete"
-                  >
-                    <MdDelete />
-                  </button>
+                  <PermissionGuard permission={["canEditStores", "canManageStoreSettings"]}>
+                    <button
+                      onClick={() => router.push(`/stores/settings/${store._id}`)}
+                      className="flex-1 px-3 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 text-white hover:from-blue-700 hover:to-blue-800 transition-all shadow-lg hover:shadow-xl flex items-center justify-center gap-2 text-sm font-medium"
+                    >
+                      <MdSettings />
+                      Settings
+                    </button>
+                  </PermissionGuard>
+                  <PermissionGuard permission={["canEditStores", "canManageStoreSettings"]}>
+                    <button
+                      onClick={() => router.push(`/stores/settings/${store._id}`)}
+                      className="px-3 py-2 rounded-xl bg-gradient-to-r from-gray-600 to-gray-700 text-white hover:from-gray-700 hover:to-gray-800 transition-all shadow-lg hover:shadow-xl"
+                      title="Edit"
+                    >
+                      <MdEdit />
+                    </button>
+                  </PermissionGuard>
+                  <PermissionGuard permission="canDeleteStores">
+                    <button
+                      onClick={() => setDeleteConfirm(store._id)}
+                      className="px-3 py-2 rounded-xl bg-gradient-to-r from-red-600 to-red-700 text-white hover:from-red-700 hover:to-red-800 transition-all shadow-lg hover:shadow-xl"
+                      title="Delete"
+                    >
+                      <MdDelete />
+                    </button>
+                  </PermissionGuard>
                 </div>
               </div>
             ))}

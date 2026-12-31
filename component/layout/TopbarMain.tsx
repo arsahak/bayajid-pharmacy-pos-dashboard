@@ -1,19 +1,21 @@
 "use client";
 
+import PermissionGuard from "@/component/PermissionGuard";
 import { useLanguage } from "@/lib/LanguageContext";
 import { useSidebar } from "@/lib/SidebarContext";
+import { useStore } from "@/lib/store";
 import { getTranslation } from "@/lib/translations";
 import Link from "next/link";
 
+import GlobalSearch from "./GlobalSearch";
+import NotificationBell from "./NotificationBell";
 import React, { useState, useTransition } from "react";
 import toast from "react-hot-toast";
 import {
   IoMdArrowDown,
   IoMdLogOut,
   IoMdMenu,
-  IoMdNotifications,
   IoMdPerson,
-  IoMdSearch,
   IoMdSettings,
 } from "react-icons/io";
 
@@ -36,6 +38,7 @@ export default function TopbarMain({
 }: TopbarMainProps) {
   const { isOpen, isMobile, isDarkMode } = useSidebar();
   const { language, setLanguage } = useLanguage();
+  const hasPermission = useStore((state) => state.hasPermission);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [showLanguageMenu, setShowLanguageMenu] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -106,7 +109,7 @@ export default function TopbarMain({
     >
       <div className="flex items-center justify-between px-4 py-3">
         {/* Left Section - Menu Toggle & Search */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 flex-1 min-w-0 mr-4">
           <button
             className={`lg:hidden p-2 rounded-lg transition-colors ${
               isDarkMode ? "hover:bg-gray-800" : "hover:bg-gray-50"
@@ -119,29 +122,7 @@ export default function TopbarMain({
             />
           </button>
 
-          {/* Search Bar */}
-          <div
-            className={`hidden md:flex items-center rounded-lg px-3 py-2 w-64 border ${
-              isDarkMode
-                ? "bg-gray-800 border-gray-600"
-                : "bg-gray-50 border-gray-200"
-            }`}
-          >
-            <IoMdSearch
-              className={`w-4 h-4 mr-2 ${
-                isDarkMode ? "text-gray-400" : "text-gray-400"
-              }`}
-            />
-            <input
-              type="text"
-              placeholder={getTranslation("searchPlaceholder", language)}
-              className={`bg-transparent border-none outline-none text-sm w-full ${
-                isDarkMode
-                  ? "text-gray-300 placeholder-gray-500"
-                  : "text-gray-700 placeholder-gray-400"
-              }`}
-            />
-          </div>
+          <GlobalSearch />
         </div>
 
         {/* Right Section - Icons & Profile */}
@@ -210,32 +191,25 @@ export default function TopbarMain({
             )}
           </div>
 
-          {/* Notifications */}
-          <button
-            className={`relative p-2 rounded-lg transition-colors ${
-              isDarkMode ? "hover:bg-gray-800" : "hover:bg-gray-50"
-            }`}
-          >
-            <IoMdNotifications
-              className={`w-5 h-5 ${
-                isDarkMode ? "text-gray-300" : "text-gray-600"
-              }`}
-            />
-            <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
-          </button>
+          <NotificationBell />
 
-          {/* Settings */}
-          <button
-            className={`p-2 rounded-lg transition-colors ${
-              isDarkMode ? "hover:bg-gray-800" : "hover:bg-gray-50"
-            }`}
-          >
-            <IoMdSettings
-              className={`w-5 h-5 ${
-                isDarkMode ? "text-gray-300" : "text-gray-600"
+          {/* Settings - only for those who may open that page (known in the browser, not on the server) */}
+          {languageMounted && hasPermission("canManageSettings") && (
+            <Link
+              href="/settings"
+              title={getTranslation("settings", language)}
+              aria-label={getTranslation("settings", language)}
+              className={`p-2 rounded-lg transition-colors ${
+                isDarkMode ? "hover:bg-gray-800" : "hover:bg-gray-50"
               }`}
-            />
-          </button>
+            >
+              <IoMdSettings
+                className={`w-5 h-5 ${
+                  isDarkMode ? "text-gray-300" : "text-gray-600"
+                }`}
+              />
+            </Link>
+          )}
 
           {/* Profile Dropdown */}
           <div className="relative" data-profile-dropdown>
@@ -314,28 +288,32 @@ export default function TopbarMain({
                 </div>
 
                 <div className="py-1">
-                  <Link
-                    href="/users"
-                    className={`flex items-center gap-3 w-full text-left px-4 py-2.5 text-sm transition-colors ${
-                      isDarkMode
-                        ? "text-gray-300 hover:bg-gray-700"
-                        : "text-gray-700 hover:bg-gray-50"
-                    }`}
-                  >
-                    <IoMdPerson className="w-4 h-4" />
-                    {getTranslation("users", language)}
-                  </Link>
-                  <Link
-                    href="/settings"
-                    className={`flex items-center gap-3 w-full text-left px-4 py-2.5 text-sm transition-colors ${
-                      isDarkMode
-                        ? "text-gray-300 hover:bg-gray-700"
-                        : "text-gray-700 hover:bg-gray-50"
-                    }`}
-                  >
-                    <IoMdSettings className="w-4 h-4" />
-                    {getTranslation("settings", language)}
-                  </Link>
+                  <PermissionGuard permission="canViewUsers">
+                    <Link
+                      href="/users"
+                      className={`flex items-center gap-3 w-full text-left px-4 py-2.5 text-sm transition-colors ${
+                        isDarkMode
+                          ? "text-gray-300 hover:bg-gray-700"
+                          : "text-gray-700 hover:bg-gray-50"
+                      }`}
+                    >
+                      <IoMdPerson className="w-4 h-4" />
+                      {getTranslation("users", language)}
+                    </Link>
+                  </PermissionGuard>
+                  <PermissionGuard permission="canManageSettings">
+                    <Link
+                      href="/settings"
+                      className={`flex items-center gap-3 w-full text-left px-4 py-2.5 text-sm transition-colors ${
+                        isDarkMode
+                          ? "text-gray-300 hover:bg-gray-700"
+                          : "text-gray-700 hover:bg-gray-50"
+                      }`}
+                    >
+                      <IoMdSettings className="w-4 h-4" />
+                      {getTranslation("settings", language)}
+                    </Link>
+                  </PermissionGuard>
                 </div>
 
                 <hr

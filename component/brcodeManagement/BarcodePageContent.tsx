@@ -1,5 +1,6 @@
 "use client";
 
+import PermissionGuard from "@/component/PermissionGuard";
 import { Barcode } from "@/app/actions/barcode";
 import BarcodeGenerator from "@/component/brcodeManagement/BarcodeGenerator";
 import BarcodeList from "@/component/brcodeManagement/BarcodeList";
@@ -52,10 +53,12 @@ export default function BarcodePageContent({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Generator - Left side */}
         <div className="lg:col-span-1">
-          <BarcodeGenerator
-            language={language as "en" | "bn"}
-            onSaved={onRefresh}
-          />
+          <PermissionGuard permission={["canGenerateBarcodes", "canManageBarcodes"]}>
+            <BarcodeGenerator
+              language={language as "en" | "bn"}
+              onSaved={onRefresh}
+            />
+          </PermissionGuard>
         </div>
 
         {/* List - Right side */}

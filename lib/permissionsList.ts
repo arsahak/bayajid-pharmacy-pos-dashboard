@@ -345,6 +345,11 @@ export const permissionCategories: PermissionCategory[] = [
         description: "Configure payment options",
       },
       {
+        key: "canManageTaxSettings",
+        label: "Manage Tax Settings",
+        description: "Configure tax rates",
+      },
+      {
         key: "canManageReceiptSettings",
         label: "Manage Receipt Settings",
         description: "Configure receipt templates",
@@ -361,7 +366,7 @@ export const permissionCategories: PermissionCategory[] = [
 /**
  * Get all permission keys as an array
  */
-export const getAllPermissionKeys = (): string[] => {
+export const getAllPermissionKeys = (): PermissionKey[] => {
   return permissionCategories.flatMap((category) =>
     category.permissions.map((p) => p.key)
   );
@@ -382,72 +387,84 @@ export const getPermissionLabel = (key: string): string => {
  * Get category color classes
  */
 export const getCategoryColorClasses = (color: string) => {
-  const colorMap: Record<string, { border: string; bg: string; text: string; hover: string }> = {
+  // Class names are written out in full: Tailwind does not see `bg-${color}-600`
+  const colorMap: Record<string, { border: string; bg: string; text: string; hover: string; on: string }> = {
     blue: {
       border: "border-blue-200",
       bg: "bg-gradient-to-br from-blue-50 to-white",
       text: "text-blue-700",
       hover: "hover:border-blue-400 hover:bg-blue-50/50",
+      on: "bg-blue-600",
     },
     green: {
       border: "border-green-200",
       bg: "bg-gradient-to-br from-green-50 to-white",
       text: "text-green-700",
       hover: "hover:border-green-400 hover:bg-green-50/50",
+      on: "bg-green-600",
     },
     orange: {
       border: "border-orange-200",
       bg: "bg-gradient-to-br from-orange-50 to-white",
       text: "text-orange-700",
       hover: "hover:border-orange-400 hover:bg-orange-50/50",
+      on: "bg-orange-600",
     },
     teal: {
       border: "border-teal-200",
       bg: "bg-gradient-to-br from-teal-50 to-white",
       text: "text-teal-700",
       hover: "hover:border-teal-400 hover:bg-teal-50/50",
+      on: "bg-teal-600",
     },
     yellow: {
       border: "border-yellow-200",
       bg: "bg-gradient-to-br from-yellow-50 to-white",
       text: "text-yellow-700",
       hover: "hover:border-yellow-400 hover:bg-yellow-50/50",
+      on: "bg-yellow-600",
     },
     purple: {
       border: "border-purple-200",
       bg: "bg-gradient-to-br from-purple-50 to-white",
       text: "text-purple-700",
       hover: "hover:border-purple-400 hover:bg-purple-50/50",
+      on: "bg-purple-600",
     },
     pink: {
       border: "border-pink-200",
       bg: "bg-gradient-to-br from-pink-50 to-white",
       text: "text-pink-700",
       hover: "hover:border-pink-400 hover:bg-pink-50/50",
+      on: "bg-pink-600",
     },
     cyan: {
       border: "border-cyan-200",
       bg: "bg-gradient-to-br from-cyan-50 to-white",
       text: "text-cyan-700",
       hover: "hover:border-cyan-400 hover:bg-cyan-50/50",
+      on: "bg-cyan-600",
     },
     gray: {
       border: "border-gray-200",
       bg: "bg-gradient-to-br from-gray-50 to-white",
       text: "text-gray-700",
       hover: "hover:border-gray-400 hover:bg-gray-50/50",
+      on: "bg-gray-600",
     },
     indigo: {
       border: "border-indigo-200",
       bg: "bg-gradient-to-br from-indigo-50 to-white",
       text: "text-indigo-700",
       hover: "hover:border-indigo-400 hover:bg-indigo-50/50",
+      on: "bg-indigo-600",
     },
     red: {
       border: "border-red-200",
       bg: "bg-gradient-to-br from-red-50 to-white",
       text: "text-red-700",
       hover: "hover:border-red-400 hover:bg-red-50/50",
+      on: "bg-red-600",
     },
   };
 

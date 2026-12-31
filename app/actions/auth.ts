@@ -1,6 +1,7 @@
 "use server";
 
 import { auth, signIn, signOut } from "@/auth";
+import type { Permissions } from "@/lib/store";
 import { AuthError } from "next-auth";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
@@ -222,4 +223,43 @@ export async function getCurrentSession() {
     console.error("Error getting session:", error);
     return null;
   }
+}
+
+/**
+ * The signed-in user with the role and permissions the server has now. The session
+ * cookie only knows those of the moment of sign-in, for up to 30 days.
+ * `ended`: the account was deleted or got a new password.
+ * `live` is false when the server could not be asked.
+ */
+export async function getLiveUser() {
+  const session = await getCurrentSession();
+  if (!session?.user || !session.accessToken) return { user: null, live: true, ended: false };
+
+  const user = {
+    id: session.user.id as string,
+    name: session.user.name as string,
+    email: session.user.email as string,
+    role: session.user.role as string,
+    roleId: session.user.roleId as string | undefined,
+    permissions: session.user.permissions as Permissions | undefined,
+    profileImage: session.user.profileImage as string | undefined,
+    lastLogin: session.user.lastLogin as string | undefined,
+  };
+
+  try {
+    const response = await fetch(`${API_URL}/api/users/me`, {
+      headers: { Authorization: `Bearer ${session.accessToken}` },
+      cache: "no-store",
+    });
+    const data = await response.json();
+
+    if (response.ok && data?._id) {
+      const { name, email, role, permissions, profileImage } = data;
+      return { user: { ...user, name, email, role, permissions, profileImage }, live: true, ended: false };
+    }
+    if (data?.code === "SESSION_ENDED") return { user: null, live: true, ended: true };
+  } catch (error) {
+    console.error("Error loading the current user:", error);
+  }
+  return { user, live: false, ended: false };
 }

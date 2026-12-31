@@ -1,4 +1,5 @@
 "use client";
+import { useStore } from "@/lib/store";
 import { useSidebar } from "@/lib/SidebarContext";
 import { useLanguage } from "@/lib/LanguageContext";
 import { getTranslation } from "@/lib/translations";
@@ -52,6 +53,7 @@ export default function WebOrderDetails({ orderId }: { orderId: string }) {
   const { language } = useLanguage();
   const t = (key: string) => getTranslation(key, language);
   const router = useRouter();
+  const { hasPermission } = useStore();
   const [order, setOrder] = useState<WebOrder | null>(null);
   const [loading, setLoading] = useState(true);
   const [actioning, setActioning] = useState(false);
@@ -265,16 +267,16 @@ export default function WebOrderDetails({ orderId }: { orderId: string }) {
               <option value="pending" disabled={order.status !== "pending"}>
                 {t("statusPending")}
               </option>
-              <option value="confirmed" disabled={!isValidTransition("confirmed", order.status)}>
+              <option value="confirmed" disabled={!isValidTransition("confirmed", order.status) || !hasPermission("canApproveOrders")}>
                 {t("statusConfirmed")}
               </option>
-              <option value="processing" disabled={!isValidTransition("processing", order.status)}>
+              <option value="processing" disabled={!isValidTransition("processing", order.status) || !hasPermission("canEditOrders")}>
                 {t("statusProcessing")}
               </option>
-              <option value="completed" disabled={!isValidTransition("completed", order.status)}>
+              <option value="completed" disabled={!isValidTransition("completed", order.status) || !hasPermission("canEditOrders")}>
                 {t("statusCompleted")}
               </option>
-              <option value="cancelled" disabled={!isValidTransition("cancelled", order.status)}>
+              <option value="cancelled" disabled={!isValidTransition("cancelled", order.status) || !hasPermission("canCancelOrders")}>
                 {t("statusCancelled")}
               </option>
             </select>

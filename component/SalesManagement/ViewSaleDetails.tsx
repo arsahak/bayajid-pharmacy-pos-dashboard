@@ -1,4 +1,5 @@
 "use client";
+import PermissionGuard from "@/component/PermissionGuard";
 import { useSidebar } from "@/lib/SidebarContext";
 import { getSaleById } from "@/app/actions/sales";
 import { useEffect, useState } from "react";
@@ -139,13 +140,15 @@ const ViewSaleDetails = ({ saleId }: ViewSaleDetailsProps) => {
               <MdPrint className="text-lg" />
               Print
             </button>
-            <button
-              onClick={() => router.push(`/sales/edit-sale/${sale._id}`)}
-              className="px-6 py-3 rounded-xl bg-gradient-to-r from-green-600 to-green-700 text-white hover:from-green-700 hover:to-green-800 transition-all shadow-lg hover:shadow-xl flex items-center gap-2 font-medium"
-            >
-              <MdEdit className="text-lg" />
-              Edit
-            </button>
+            <PermissionGuard permission="canEditSales">
+              <button
+                onClick={() => router.push(`/sales/edit-sale/${sale._id}`)}
+                className="px-6 py-3 rounded-xl bg-gradient-to-r from-green-600 to-green-700 text-white hover:from-green-700 hover:to-green-800 transition-all shadow-lg hover:shadow-xl flex items-center gap-2 font-medium"
+              >
+                <MdEdit className="text-lg" />
+                Edit
+              </button>
+            </PermissionGuard>
           </div>
         </div>
       </div>

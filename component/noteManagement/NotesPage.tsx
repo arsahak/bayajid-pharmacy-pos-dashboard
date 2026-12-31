@@ -27,6 +27,8 @@ import { NoteModal } from "./NoteModal";
 
 type Tab = "due" | "paid";
 
+const PER_PAGE = 10;
+
 // Constant: ProtectedRoute checks again whenever this array changes
 const CAN_OPEN: PermissionKey[] = ["canCreateSales", "canViewSales", "canEditSales"];
 
@@ -77,6 +79,7 @@ const NotesPage = () => {
   const [loading, setLoading] = useState(true);
   const [ready, setReady] = useState(false); // the first load is done
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
   const [busyId, setBusyId] = useState("");
   // undefined: closed, null: new note, item: edit that row
   const [editing, setEditing] = useState<NoteItem | null | undefined>(undefined);
@@ -106,8 +109,15 @@ const NotesPage = () => {
     );
   }, [items, search]);
 
+  // Never past the end: the last page can empty when a row is paid or deleted
+  const pages = Math.max(1, Math.ceil(shown.length / PER_PAGE));
+  const current = Math.min(page, pages);
+  const first = (current - 1) * PER_PAGE;
+  const rows = shown.slice(first, first + PER_PAGE);
+
   const openTab = (next: Tab) => {
     if (next === tab) return;
+    setPage(1);
     setLoading(true);
     setItems([]);
     setTotal(0);
@@ -145,6 +155,9 @@ const NotesPage = () => {
       : "bg-gray-50 border-gray-300 text-gray-900 placeholder-gray-500 hover:border-gray-400"
   }`;
   const iconButton = "p-2 rounded-lg transition-colors text-gray-400 disabled:opacity-50";
+  const pageButton = `px-4 py-2 rounded-lg border transition-all disabled:opacity-50 disabled:cursor-not-allowed ${
+    isDarkMode ? "border-gray-600 text-gray-300 hover:bg-gray-700" : "border-gray-300 text-gray-700 hover:bg-gray-100"
+  }`;
   const bySale = items.filter((item) => item.type === "sale");
   const byHand = items.filter((item) => item.type === "note");
   const columns = tab === "due" ? 7 : 6;
@@ -187,7 +200,10 @@ const NotesPage = () => {
                 <input
                   type="text"
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setPage(1);
+                  }}
                   placeholder={t("noteSearch")}
                   className={`w-full pl-10 pr-4 ${field}`}
                 />
@@ -257,7 +273,7 @@ const NotesPage = () => {
                       </td>
                     </tr>
                   ) : (
-                    shown.map((item) => (
+                    rows.map((item) => (
                       <tr key={item.id} className={`group transition-colors ${isDarkMode ? "hover:bg-gray-700/50" : "hover:bg-indigo-50/30"}`}>
                         <td className="px-6 py-4">
                           <div className="flex items-center gap-2">
@@ -362,6 +378,30 @@ const NotesPage = () => {
                 </tbody>
               </table>
             </div>
+
+            {/* Pagination */}
+            {!loading && shown.length > 0 && (
+              <div
+                className={`px-6 py-4 border-t flex flex-wrap items-center justify-between gap-3 ${
+                  isDarkMode ? "bg-gray-900/50 border-gray-700" : "bg-gray-50 border-gray-200"
+                }`}
+              >
+                <div className={`text-sm ${isDarkMode ? "text-gray-400" : "text-gray-700"}`} data-testid="page-info">
+                  {t("notePageInfo")
+                    .replace("{from}", String(first + 1))
+                    .replace("{to}", String(first + rows.length))
+                    .replace("{total}", String(shown.length))}
+                </div>
+                <div className="flex gap-2">
+                  <button onClick={() => setPage(current - 1)} disabled={current === 1} className={pageButton}>
+                    {t("previous")}
+                  </button>
+                  <button onClick={() => setPage(current + 1)} disabled={current === pages} className={pageButton}>
+                    {t("next")}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>

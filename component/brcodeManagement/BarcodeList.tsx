@@ -1,5 +1,6 @@
 "use client";
 
+import PermissionGuard from "@/component/PermissionGuard";
 import { Barcode, deleteBarcode } from "@/app/actions/barcode";
 import { printBarcode } from "@/lib/printUtils";
 import { useSidebar } from "@/lib/SidebarContext";
@@ -263,21 +264,23 @@ export default function BarcodeList({
                           <MdPrint className="w-4 h-4" />
                           <span className="sr-only">{getTranslation("print", language)}</span>
                         </button>
-                        <button
-                          onClick={() =>
-                            handleDelete(barcode._id, barcode.barcode)
-                          }
-                          disabled={deletingId === barcode._id}
-                          className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
-                            isDarkMode
-                              ? "bg-red-900/30 text-red-400 hover:bg-red-900/50"
-                              : "bg-red-50 text-red-600 hover:bg-red-100"
-                          } disabled:opacity-50 disabled:cursor-not-allowed`}
-                          title={getTranslation("delete", language)}
-                        >
-                          <MdDelete className="w-4 h-4" />
-                          <span className="sr-only">{getTranslation("delete", language)}</span>
-                        </button>
+                        <PermissionGuard permission={["canDeleteBarcodes", "canManageBarcodes"]}>
+                          <button
+                            onClick={() =>
+                              handleDelete(barcode._id, barcode.barcode)
+                            }
+                            disabled={deletingId === barcode._id}
+                            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                              isDarkMode
+                                ? "bg-red-900/30 text-red-400 hover:bg-red-900/50"
+                                : "bg-red-50 text-red-600 hover:bg-red-100"
+                            } disabled:opacity-50 disabled:cursor-not-allowed`}
+                            title={getTranslation("delete", language)}
+                          >
+                            <MdDelete className="w-4 h-4" />
+                            <span className="sr-only">{getTranslation("delete", language)}</span>
+                          </button>
+                        </PermissionGuard>
                       </div>
                     </td>
                   </tr>

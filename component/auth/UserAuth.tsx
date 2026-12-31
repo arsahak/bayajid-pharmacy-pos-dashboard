@@ -2,6 +2,7 @@
 
 import { userSignIn } from "@/app/actions/auth";
 import { useLanguage } from "@/lib/LanguageContext";
+import { useStore } from "@/lib/store";
 import { getTranslation } from "@/lib/translations";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -22,6 +23,12 @@ export default function LoginPage() {
     // Clear any previous lock status on mount
     setIsLocked(false);
     setErrorMessage(null);
+  }, []);
+
+  // On a shared computer the next person must not start with the menu and pages of the
+  // last one; the session is looked up again after signing in
+  useEffect(() => {
+    useStore.setState({ user: null, authChecked: false, cart: [] });
   }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -68,26 +75,6 @@ export default function LoginPage() {
     }
   };
 
-  const handleQuickLogin = (role: string) => {
-    switch (role) {
-      case "super_admin":
-        setEmail("admin@pos.com");
-        setPassword("admin123");
-        break;
-      case "cashier":
-        setEmail("cashier@pos.com");
-        setPassword("cashier123");
-        break;
-      case "manager":
-        setEmail("manager@pos.com");
-        setPassword("manager123");
-        break;
-      default:
-        setEmail("");
-        setPassword("");
-    }
-  };
-
   return (
     <div className="bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 rounded-2xl shadow dark:shadow-black/40 border border-transparent dark:border-gray-800 p-8 max-w-2xl w-full mx-6">
       {/* Main Title */}
@@ -127,39 +114,6 @@ export default function LoginPage() {
         </div>
       )}
 
-      {/* Quick Login Options */}
-      {/* <div className="mb-6">
-        <p className="text-xs text-gray-500 mb-3 uppercase tracking-wide">
-          {getTranslation("quickLogin", language)}
-        </p>
-        <div className="flex gap-2 flex-wrap">
-          <button
-            type="button"
-            onClick={() => handleQuickLogin("super_admin")}
-            className="px-3 py-1.5 text-xs bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors disabled:opacity-50"
-            disabled={isLocked}
-          >
-            {getTranslation("superAdmin", language)}
-          </button>
-          <button
-            type="button"
-            onClick={() => handleQuickLogin("manager")}
-            className="px-3 py-1.5 text-xs bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50"
-            disabled={isLocked}
-          >
-            {getTranslation("manager", language)}
-          </button>
-          <button
-            type="button"
-            onClick={() => handleQuickLogin("cashier")}
-            className="px-3 py-1.5 text-xs bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors disabled:opacity-50"
-            disabled={isLocked}
-          >
-            {getTranslation("cashier", language)}
-          </button>
-        </div>
-      </div> */}
-
       {/* Login Form */}
       <form onSubmit={handleLogin} className="space-y-6">
         <div>
@@ -173,7 +127,7 @@ export default function LoginPage() {
             required
             disabled={isLocked}
             className="w-full px-4 py-3 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 border border-gray-300 dark:border-gray-700 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent disabled:bg-gray-100 dark:disabled:bg-gray-800/60 disabled:cursor-not-allowed"
-            placeholder="admin@pos.com"
+            placeholder="name@example.com"
           />
         </div>
 

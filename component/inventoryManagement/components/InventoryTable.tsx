@@ -1,3 +1,4 @@
+import PermissionGuard from "@/component/PermissionGuard";
 import { MdEdit, MdLocationOn, MdInventory } from "react-icons/md";
 
 interface Product {
@@ -292,17 +293,19 @@ export const InventoryTable = ({
 
                   <td className="px-6 py-4">
                     <div className="flex items-center justify-center">
-                      <button
-                        onClick={() => onAdjustStock(item)}
-                        className={`p-2 rounded-lg transition-colors ${
-                          isDarkMode
-                            ? "hover:bg-gray-600 text-gray-400 hover:text-green-400"
-                            : "hover:bg-green-50 text-gray-400 hover:text-green-600"
-                        }`}
-                        title="Adjust Stock"
-                      >
-                        <MdEdit size={18} />
-                      </button>
+                      <PermissionGuard permission={["canAdjustStock", "canManageInventory"]}>
+                        <button
+                          onClick={() => onAdjustStock(item)}
+                          className={`p-2 rounded-lg transition-colors ${
+                            isDarkMode
+                              ? "hover:bg-gray-600 text-gray-400 hover:text-green-400"
+                              : "hover:bg-green-50 text-gray-400 hover:text-green-600"
+                          }`}
+                          title="Adjust Stock"
+                        >
+                          <MdEdit size={18} />
+                        </button>
+                      </PermissionGuard>
                     </div>
                   </td>
                 </tr>

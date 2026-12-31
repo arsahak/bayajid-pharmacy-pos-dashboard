@@ -1,4 +1,5 @@
 "use client";
+import PermissionGuard from "@/component/PermissionGuard";
 import { useSidebar } from "@/lib/SidebarContext";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -376,13 +377,15 @@ const LowStockAlerts = () => {
                               </span>
                             </td>
                             <td className="px-6 py-4 text-center">
-                              <button
-                                onClick={() => router.push(`/inventory/adjustments?productId=${item.productId._id}&storeId=${item.storeId._id}`)}
-                                className="px-3 py-2 rounded-lg bg-green-600 text-white hover:bg-green-700 text-sm flex items-center gap-1 mx-auto transition-all hover:shadow-lg hover:shadow-green-500/30"
-                              >
-                                <MdAdd />
-                                Restock
-                              </button>
+                              <PermissionGuard permission={["canAdjustStock", "canManageInventory"]}>
+                                <button
+                                  onClick={() => router.push(`/inventory/adjustments?productId=${item.productId._id}&storeId=${item.storeId._id}`)}
+                                  className="px-3 py-2 rounded-lg bg-green-600 text-white hover:bg-green-700 text-sm flex items-center gap-1 mx-auto transition-all hover:shadow-lg hover:shadow-green-500/30"
+                                >
+                                  <MdAdd />
+                                  Restock
+                                </button>
+                              </PermissionGuard>
                             </td>
                           </tr>
                         );

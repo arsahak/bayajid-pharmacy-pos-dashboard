@@ -1,3 +1,4 @@
+import PermissionGuard from "@/component/PermissionGuard";
 import { MdDelete, MdNavigateBefore, MdNavigateNext, MdPublic } from "react-icons/md";
 import { SourcedItemSkeleton } from "./SourcedItemSkeleton";
 import { Pagination, SourcedItem } from "./types";
@@ -105,17 +106,19 @@ export const SourcedItemTable = ({ isDarkMode, loading, items, pagination, setPa
                   </div>
                 </td>
                 <td className="px-6 py-4 text-right">
-                  <button
-                    onClick={() => onDelete(item._id)}
-                    className={`p-2 rounded-lg transition-colors ${
-                      isDarkMode
-                        ? "hover:bg-gray-600 text-gray-400 hover:text-red-400"
-                        : "hover:bg-red-50 text-gray-400 hover:text-red-600"
-                    }`}
-                    title="Delete Record"
-                  >
-                    <MdDelete size={18} />
-                  </button>
+                  <PermissionGuard permission="canManageInventory">
+                    <button
+                      onClick={() => onDelete(item._id)}
+                      className={`p-2 rounded-lg transition-colors ${
+                        isDarkMode
+                          ? "hover:bg-gray-600 text-gray-400 hover:text-red-400"
+                          : "hover:bg-red-50 text-gray-400 hover:text-red-600"
+                      }`}
+                      title="Delete Record"
+                    >
+                      <MdDelete size={18} />
+                    </button>
+                  </PermissionGuard>
                 </td>
               </tr>
             ))}

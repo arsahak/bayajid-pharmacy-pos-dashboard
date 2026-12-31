@@ -32,13 +32,13 @@ interface MenuItem {
   label: string;
   path: string;
   expandable?: boolean;
-  subItems?: { label: string; path: string; permission?: PermissionKey }[];
+  subItems?: { label: string; path: string; permission?: PermissionKey | PermissionKey[] }[];
   badge?: string;
   /** Several: one of them is enough */
   permission?: PermissionKey | PermissionKey[];
 }
 
-const getMenuItems = (language: string): MenuItem[] => [
+export const getMenuItems = (language: string): MenuItem[] => [
   {
     icon: <IoMdHome className="w-5 h-5" />,
     label: getTranslation("dashboard", language),
@@ -109,7 +109,7 @@ const getMenuItems = (language: string): MenuItem[] => [
     icon: <IoMdAnalytics className="w-5 h-5" />,
     label: getTranslation("inventory", language),
     path: "/inventory",
-    permission: "canViewInventory",
+    permission: ["canViewInventory", "canManageInventory", "canAdjustStock"],
     expandable: true,
     subItems: [
       {
@@ -125,7 +125,7 @@ const getMenuItems = (language: string): MenuItem[] => [
       {
         label: getTranslation("stockAdjustments", language),
         path: "/inventory/adjustments",
-        permission: "canAdjustStock",
+        permission: ["canAdjustStock", "canManageInventory"],
       },
     ],
   },
@@ -193,13 +193,13 @@ const getMenuItems = (language: string): MenuItem[] => [
     icon: <IoMdDocument className="w-5 h-5" />,
     label: getTranslation("reports", language),
     path: "/reports",
-    permission: "canViewReports",
+    permission: ["canViewReports", "canViewSalesReports"],
     expandable: true,
     subItems: [
       {
         label: getTranslation("salesReport", language),
         path: "/reports/sales",
-        permission: "canViewReports",
+        permission: ["canViewReports", "canViewSalesReports"],
       },
       {
         label: getTranslation("inventoryReport", language),
@@ -343,7 +343,7 @@ export default function Sidebar() {
           if (item.subItems) {
             const filteredSubItems = item.subItems.filter((subItem) => {
               if (!subItem.permission) return true;
-              return hasPermission(subItem.permission);
+              return [subItem.permission].flat().some(hasPermission);
             });
             return { ...item, subItems: filteredSubItems };
           }

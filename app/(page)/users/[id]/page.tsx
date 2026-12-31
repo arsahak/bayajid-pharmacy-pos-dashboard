@@ -1,5 +1,6 @@
 "use client";
 
+import { canChangeUser } from "@/lib/rolePresets";
 import { getUserById, deleteUser } from "@/app/actions/users";
 import { useStore } from "@/lib/store";
 import { useSidebar } from "@/lib/SidebarContext";
@@ -198,6 +199,7 @@ export default function ViewUserPage({ params }: { params: Promise<{ id: string 
             <MdArrowBack className="w-5 h-5" />
             <span>{t("back") || "Back"}</span>
           </Link>
+          {canChangeUser(user, userData) && (
           <PermissionGuard permission="canEditUsers">
             <Link
               href={`/users/${id}/edit`}
@@ -207,6 +209,8 @@ export default function ViewUserPage({ params }: { params: Promise<{ id: string 
               <span>{t("edit") || "Edit"}</span>
             </Link>
           </PermissionGuard>
+          )}
+          {user.id !== id && canChangeUser(user, userData) && (
           <PermissionGuard permission="canDeleteUsers">
             <button
               onClick={handleDelete}
@@ -216,6 +220,7 @@ export default function ViewUserPage({ params }: { params: Promise<{ id: string 
               <span>{t("delete") || "Delete"}</span>
             </button>
           </PermissionGuard>
+          )}
         </div>
       </div>
 

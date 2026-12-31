@@ -1,4 +1,5 @@
 "use client";
+import PermissionGuard from "@/component/PermissionGuard";
 import { useSidebar } from "@/lib/SidebarContext";
 import { useLanguage } from "@/lib/LanguageContext";
 import { useState, useEffect, useCallback } from "react";
@@ -137,13 +138,15 @@ const Viewsuppliers = () => {
                 <MdRefresh />
                 {getTranslation("refresh", language)}
               </button>
-              <button
-                onClick={() => router.push("/suppliers/add")}
-                className="px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 text-white hover:from-blue-700 hover:to-blue-800 transition-all shadow-lg hover:shadow-xl flex items-center gap-2 font-medium"
-              >
-                <MdAdd />
-                {getTranslation("addSupplier", language)}
-              </button>
+              <PermissionGuard permission={["canAddSuppliers", "canManageSuppliers"]}>
+                <button
+                  onClick={() => router.push("/suppliers/add")}
+                  className="px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 text-white hover:from-blue-700 hover:to-blue-800 transition-all shadow-lg hover:shadow-xl flex items-center gap-2 font-medium"
+                >
+                  <MdAdd />
+                  {getTranslation("addSupplier", language)}
+                </button>
+              </PermissionGuard>
             </div>
           </div>
         </div>
@@ -271,13 +274,15 @@ const Viewsuppliers = () => {
             >
               {getTranslation("addFirstSupplier", language)}
             </p>
-            <button
-              onClick={() => router.push("/suppliers/add")}
-              className="px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 text-white hover:from-blue-700 hover:to-blue-800 transition-all shadow-lg hover:shadow-xl inline-flex items-center gap-2 font-medium"
-            >
-              <MdAdd />
-              {getTranslation("addFirstSupplierBtn", language)}
-            </button>
+            <PermissionGuard permission={["canAddSuppliers", "canManageSuppliers"]}>
+              <button
+                onClick={() => router.push("/suppliers/add")}
+                className="px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 text-white hover:from-blue-700 hover:to-blue-800 transition-all shadow-lg hover:shadow-xl inline-flex items-center gap-2 font-medium"
+              >
+                <MdAdd />
+                {getTranslation("addFirstSupplierBtn", language)}
+              </button>
+            </PermissionGuard>
           </div>
         ) : (
           <div
@@ -404,20 +409,24 @@ const Viewsuppliers = () => {
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex items-center justify-center gap-2">
-                          <button
-                            onClick={() => router.push(`/suppliers/edit/${supplier._id}`)}
-                            className="p-2 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 text-white hover:from-blue-700 hover:to-blue-800 transition-all shadow-lg hover:shadow-xl"
-                            title="Edit"
-                          >
-                            <MdEdit />
-                          </button>
-                          <button
-                            onClick={() => handleDelete(supplier._id, supplier.name)}
-                            className="p-2 rounded-xl bg-gradient-to-r from-red-600 to-red-700 text-white hover:from-red-700 hover:to-red-800 transition-all shadow-lg hover:shadow-xl"
-                            title="Delete"
-                          >
-                            <MdDelete />
-                          </button>
+                          <PermissionGuard permission={["canEditSuppliers", "canManageSuppliers"]}>
+                            <button
+                              onClick={() => router.push(`/suppliers/edit/${supplier._id}`)}
+                              className="p-2 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 text-white hover:from-blue-700 hover:to-blue-800 transition-all shadow-lg hover:shadow-xl"
+                              title="Edit"
+                            >
+                              <MdEdit />
+                            </button>
+                          </PermissionGuard>
+                          <PermissionGuard permission={["canDeleteSuppliers", "canManageSuppliers"]}>
+                            <button
+                              onClick={() => handleDelete(supplier._id, supplier.name)}
+                              className="p-2 rounded-xl bg-gradient-to-r from-red-600 to-red-700 text-white hover:from-red-700 hover:to-red-800 transition-all shadow-lg hover:shadow-xl"
+                              title="Delete"
+                            >
+                              <MdDelete />
+                            </button>
+                          </PermissionGuard>
                         </div>
                       </td>
                     </tr>

@@ -2,6 +2,7 @@
 
 import Sidebar from "@/component/layout/Sidebar";
 import Topbar from "@/component/layout/Topbar";
+import PageGate from "@/component/PageGate";
 import SessionSync from "@/component/SessionSync";
 import { LanguageProvider } from "@/lib/LanguageContext";
 import { SidebarProvider, useSidebar } from "@/lib/SidebarContext";
@@ -32,7 +33,7 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
             isDarkMode ? "text-gray-100" : "text-gray-800"
           }`}
         >
-          {children}
+          <PageGate>{children}</PageGate>
         </div>
       </main>
     </div>

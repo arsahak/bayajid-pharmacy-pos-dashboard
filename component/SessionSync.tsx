@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { useStore } from "@/lib/store";
-import { getCurrentSession } from "@/app/actions/auth";
+import { getLiveUser, userSignOut } from "@/app/actions/auth";
 
 /**
  * SessionSync component - Syncs NextAuth session to Zustand store
- * This ensures that user permissions are available throughout the app
+ * This ensures that user permissions are available throughout the app. A permission the
+ * admin changes takes effect within 30 seconds, without signing in again.
  */
 export default function SessionSync() {
   const setUser = useStore((state) => state.setUser);
@@ -19,27 +20,20 @@ export default function SessionSync() {
 
     const syncSession = async () => {
       try {
-        const session = await getCurrentSession();
+        const { user, live, ended } = await getLiveUser();
 
         if (!mounted) return;
 
-        if (session?.user && session.accessToken) {
-          // Sync session data to Zustand store
-          setUser({
-            id: session.user.id as string,
-            name: session.user.name as string,
-            email: session.user.email as string,
-            role: session.user.role as string,
-            roleId: session.user.roleId as string | undefined,
-            permissions: session.user.permissions as any,
-            profileImage: session.user.profileImage as string | undefined,
-            lastLogin: session.user.lastLogin as string | undefined,
-          });
-          console.log("Session synced to store:", session.user.email);
+        if (ended) {
+          await userSignOut(); // goes to the sign-in page, which forgets the user
+        } else if (user && !live && useStore.getState().user?.id === user.id) {
+          // Server not reachable: keep the permissions we already know
+          setAuthChecked();
+        } else if (user) {
+          setUser(user);
         } else {
           // No session, clear the store
           clearAuth();
-          console.log("No session found, store cleared");
         }
       } catch (error) {
         console.error("Error syncing session:", error);

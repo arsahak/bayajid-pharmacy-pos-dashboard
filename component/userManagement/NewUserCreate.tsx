@@ -4,7 +4,7 @@ import { createUser } from "@/app/actions/users";
 import { useStore } from "@/lib/store";
 import { useSidebar } from "@/lib/SidebarContext";
 import { useLanguage } from "@/lib/LanguageContext";
-import { PermissionsRecord } from "@/lib/permissions";
+import { canGiveRole, rolePermissions } from "@/lib/rolePresets";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
@@ -22,7 +22,7 @@ import { UserFormSkeleton } from "./components/UserFormSkeleton";
 import PermissionSelector from "./PermissionSelector";
 
 export default function NewUserCreate() {
-  const { user, authChecked } = useStore();
+  const { user, authChecked, hasPermission } = useStore();
   const { isDarkMode } = useSidebar();
   const { t } = useLanguage();
   const router = useRouter();
@@ -40,82 +40,7 @@ export default function NewUserCreate() {
     role: "cashier",
     phone: "",
     address: "",
-    permissions: {
-      // Dashboard
-      canViewDashboard: true,
-      
-      // POS & Sales Permissions
-      canViewSales: true,
-      canCreateSales: true,
-      canEditSales: false,
-      canDeleteSales: false,
-      canProcessRefunds: false,
-      canViewSalesReports: false,
-
-      // Order Management Permissions
-      canViewOrders: false,
-      canCreateOrders: false,
-      canEditOrders: false,
-      canDeleteOrders: false,
-      canApproveOrders: false,
-      canCancelOrders: false,
-
-      // Product Management Permissions (includes Barcodes)
-      canViewProducts: false,
-      canAddProducts: false,
-      canEditProducts: false,
-      canDeleteProducts: false,
-      canManageCategories: false,
-      canViewBarcodes: false,
-      canGenerateBarcodes: false,
-      canDeleteBarcodes: false,
-      canManageBarcodes: false,
-
-      // Inventory Management Permissions
-      canViewInventory: false,
-      canManageInventory: false,
-      canAdjustStock: false,
-
-      // Supplier Management Permissions
-      canViewSuppliers: false,
-      canAddSuppliers: false,
-      canEditSuppliers: false,
-      canDeleteSuppliers: false,
-      canManageSuppliers: false,
-
-      // Customer Management Permissions
-      canViewCustomers: false,
-      canAddCustomers: false,
-      canEditCustomers: false,
-      canDeleteCustomers: false,
-      canViewCustomerHistory: false,
-
-      // User Management Permissions
-      canViewUsers: false,
-      canAddUsers: false,
-      canEditUsers: false,
-      canDeleteUsers: false,
-      canManageRoles: false,
-
-      // Store Management Permissions
-      canViewStores: false,
-      canAddStores: false,
-      canEditStores: false,
-      canDeleteStores: false,
-      canManageStoreSettings: false,
-
-      // Reports & Analytics Permissions
-      canViewReports: false,
-      canExportReports: false,
-      canViewAnalytics: false,
-
-      // System Settings Permissions
-      canManageSettings: false,
-      canManagePaymentMethods: false,
-      canManageTaxSettings: false,
-      canManageReceiptSettings: false,
-      canViewSystemLogs: false,
-    },
+    permissions: rolePermissions("cashier", hasPermission),
   });
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -156,180 +81,12 @@ export default function NewUserCreate() {
     }
   };
 
-  // Get default permissions for each role
-  const getDefaultPermissions = (role: string): PermissionsRecord => {
-    const basePermissions = {
-      // Dashboard
-      canViewDashboard: true,
-      
-      // POS & Sales
-      canViewSales: false,
-      canCreateSales: false,
-      canEditSales: false,
-      canDeleteSales: false,
-      canProcessRefunds: false,
-      canViewSalesReports: false,
-
-      // Orders
-      canViewOrders: false,
-      canCreateOrders: false,
-      canEditOrders: false,
-      canDeleteOrders: false,
-      canApproveOrders: false,
-      canCancelOrders: false,
-
-      // Products
-      canViewProducts: false,
-      canAddProducts: false,
-      canEditProducts: false,
-      canDeleteProducts: false,
-      canManageCategories: false,
-
-      // Barcodes
-      canViewBarcodes: false,
-      canGenerateBarcodes: false,
-      canDeleteBarcodes: false,
-      canManageBarcodes: false,
-
-      // Inventory
-      canViewInventory: false,
-      canManageInventory: false,
-      canAdjustStock: false,
-
-      // Suppliers
-      canViewSuppliers: false,
-      canAddSuppliers: false,
-      canEditSuppliers: false,
-      canDeleteSuppliers: false,
-      canManageSuppliers: false,
-
-      // Customers
-      canViewCustomers: false,
-      canAddCustomers: false,
-      canEditCustomers: false,
-      canDeleteCustomers: false,
-      canViewCustomerHistory: false,
-
-      // Users
-      canViewUsers: false,
-      canAddUsers: false,
-      canEditUsers: false,
-      canDeleteUsers: false,
-      canManageRoles: false,
-
-      // Stores
-      canViewStores: false,
-      canAddStores: false,
-      canEditStores: false,
-      canDeleteStores: false,
-      canManageStoreSettings: false,
-
-      // Reports
-      canViewReports: false,
-      canExportReports: false,
-      canViewAnalytics: false,
-
-      // Settings
-      canManageSettings: false,
-      canManagePaymentMethods: false,
-      canManageTaxSettings: false,
-      canManageReceiptSettings: false,
-      canViewSystemLogs: false,
-    };
-
-    switch (role) {
-      case "cashier":
-        return {
-          ...basePermissions,
-          // Cashier gets POS/Sales permissions
-          canViewSales: true,
-          canCreateSales: true,
-          canViewProducts: true,
-          canViewCustomers: true,
-          canAddCustomers: true,
-          canViewDashboard: true,
-        };
-
-      case "manager":
-        return {
-          ...basePermissions,
-          // Manager gets cashier permissions + inventory/product management
-          canViewSales: true,
-          canCreateSales: true,
-          canEditSales: true,
-          canViewSalesReports: true,
-          canViewProducts: true,
-          canAddProducts: true,
-          canEditProducts: true,
-          canManageCategories: true,
-          canViewInventory: true,
-          canManageInventory: true,
-          canAdjustStock: true,
-          canViewCustomers: true,
-          canAddCustomers: true,
-          canEditCustomers: true,
-          canViewCustomerHistory: true,
-          canViewReports: true,
-          canViewAnalytics: true,
-          canViewDashboard: true,
-        };
-
-      case "admin":
-        // Admin gets all permissions
-        return {
-          ...basePermissions,
-          canViewSales: true,
-          canCreateSales: true,
-          canEditSales: true,
-          canDeleteSales: true,
-          canProcessRefunds: true,
-          canViewSalesReports: true,
-          canViewProducts: true,
-          canAddProducts: true,
-          canEditProducts: true,
-          canDeleteProducts: true,
-          canManageCategories: true,
-          canViewInventory: true,
-          canManageInventory: true,
-          canAdjustStock: true,
-          canViewCustomers: true,
-          canAddCustomers: true,
-          canEditCustomers: true,
-          canDeleteCustomers: true,
-          canViewCustomerHistory: true,
-          canViewUsers: true,
-          canAddUsers: true,
-          canEditUsers: true,
-          canDeleteUsers: true,
-          canManageRoles: true,
-          canViewStores: true,
-          canAddStores: true,
-          canEditStores: true,
-          canDeleteStores: true,
-          canManageStoreSettings: true,
-          canViewReports: true,
-          canExportReports: true,
-          canViewAnalytics: true,
-          canViewDashboard: true,
-          canManageSettings: true,
-          canManagePaymentMethods: true,
-          canManageTaxSettings: true,
-          canManageReceiptSettings: true,
-          canViewSystemLogs: true,
-        };
-
-      default:
-        return basePermissions;
-    }
-  };
-
   // Handle role change and auto-set permissions
   const handleRoleChange = (newRole: string) => {
-    const defaultPermissions = getDefaultPermissions(newRole);
     setFormData({
       ...formData,
       role: newRole,
-      permissions: defaultPermissions,
+      permissions: rolePermissions(newRole, hasPermission),
     });
   };
 
@@ -416,7 +173,7 @@ export default function NewUserCreate() {
             <div className="space-y-6">
             {/* Profile Image Section */}
             <div className={`rounded-2xl border p-6 shadow-sm ${isDarkMode ? "bg-gray-800 border-gray-700" : "bg-white border-gray-200"}`}>
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">
+              <h3 className={`text-lg font-semibold mb-4 ${isDarkMode ? "text-gray-100" : "text-gray-900"}`}>
                 Profile Image
               </h3>
               <div className="flex items-center space-x-6">
@@ -443,10 +200,10 @@ export default function NewUserCreate() {
                   </label>
                 </div>
                 <div>
-                  <p className="text-sm text-gray-600 mb-2">
+                  <p className={`text-sm mb-2 ${isDarkMode ? "text-gray-300" : "text-gray-600"}`}>
                     Upload a profile picture
                   </p>
-                  <p className="text-xs text-gray-500">
+                  <p className={`text-xs ${isDarkMode ? "text-gray-400" : "text-gray-500"}`}>
                     JPG, PNG or GIF (max 5MB)
                   </p>
                 </div>
@@ -455,13 +212,13 @@ export default function NewUserCreate() {
 
             {/* Basic Information */}
             <div className={`rounded-2xl border p-6 shadow-sm ${isDarkMode ? "bg-gray-800 border-gray-700" : "bg-white border-gray-200"}`}>
-              <h3 className="text-lg font-semibold text-gray-900 mb-6">
+              <h3 className={`text-lg font-semibold mb-6 ${isDarkMode ? "text-gray-100" : "text-gray-900"}`}>
                 Basic Information
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Name Field */}
                 <div className="md:col-span-2">
-            <label className="block text-sm font-semibold text-gray-700 mb-2">
+            <label className={`block text-sm font-semibold mb-2 ${isDarkMode ? "text-gray-300" : "text-gray-700"}`}>
               Full Name <span className="text-red-500">*</span>
             </label>
             <input
@@ -472,13 +229,13 @@ export default function NewUserCreate() {
               }
               required
               placeholder="Enter full name"
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
+              className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all ${isDarkMode ? "bg-gray-700 border-gray-600 text-gray-100 placeholder-gray-400" : "bg-white border-gray-300 text-gray-900 placeholder-gray-400"}`}
             />
           </div>
 
           {/* Email Field */}
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">
+            <label className={`block text-sm font-semibold mb-2 ${isDarkMode ? "text-gray-300" : "text-gray-700"}`}>
               Email Address <span className="text-red-500">*</span>
             </label>
             <input
@@ -489,13 +246,13 @@ export default function NewUserCreate() {
               }
               required
               placeholder="user@example.com"
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
+              className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all ${isDarkMode ? "bg-gray-700 border-gray-600 text-gray-100 placeholder-gray-400" : "bg-white border-gray-300 text-gray-900 placeholder-gray-400"}`}
             />
           </div>
 
                 {/* Phone Field */}
                 <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
+                  <label className={`block text-sm font-semibold mb-2 ${isDarkMode ? "text-gray-300" : "text-gray-700"}`}>
                     Phone Number
                   </label>
                   <input
@@ -505,13 +262,13 @@ export default function NewUserCreate() {
                       setFormData({ ...formData, phone: e.target.value })
                     }
                     placeholder="+1 (555) 123-4567"
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
+                    className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all ${isDarkMode ? "bg-gray-700 border-gray-600 text-gray-100 placeholder-gray-400" : "bg-white border-gray-300 text-gray-900 placeholder-gray-400"}`}
                   />
                 </div>
 
                 {/* Address Field */}
                 <div className="md:col-span-2">
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
+                  <label className={`block text-sm font-semibold mb-2 ${isDarkMode ? "text-gray-300" : "text-gray-700"}`}>
                     Address
                   </label>
                   <textarea
@@ -521,7 +278,7 @@ export default function NewUserCreate() {
                     }
                     placeholder="Enter full address"
                     rows={3}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all resize-none"
+                    className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all resize-none ${isDarkMode ? "bg-gray-700 border-gray-600 text-gray-100 placeholder-gray-400" : "bg-white border-gray-300 text-gray-900 placeholder-gray-400"}`}
                   />
                 </div>
               </div>
@@ -529,13 +286,13 @@ export default function NewUserCreate() {
 
             {/* Security Information */}
             <div className={`rounded-2xl border p-6 shadow-sm ${isDarkMode ? "bg-gray-800 border-gray-700" : "bg-white border-gray-200"}`}>
-              <h3 className="text-lg font-semibold text-gray-900 mb-6">
+              <h3 className={`text-lg font-semibold mb-6 ${isDarkMode ? "text-gray-100" : "text-gray-900"}`}>
                 Security Information
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Password Field */}
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">
+            <label className={`block text-sm font-semibold mb-2 ${isDarkMode ? "text-gray-300" : "text-gray-700"}`}>
               Password <span className="text-red-500">*</span>
             </label>
                   <div className="relative">
@@ -548,7 +305,7 @@ export default function NewUserCreate() {
               required
               minLength={6}
               placeholder="Minimum 6 characters"
-                      className="w-full px-4 py-3 pr-12 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
+                      className={`w-full px-4 py-3 pr-12 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all ${isDarkMode ? "bg-gray-700 border-gray-600 text-gray-100 placeholder-gray-400" : "bg-white border-gray-300 text-gray-900 placeholder-gray-400"}`}
                     />
                     <button
                       type="button"
@@ -566,7 +323,7 @@ export default function NewUserCreate() {
 
           {/* Confirm Password Field */}
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">
+            <label className={`block text-sm font-semibold mb-2 ${isDarkMode ? "text-gray-300" : "text-gray-700"}`}>
               Confirm Password <span className="text-red-500">*</span>
             </label>
                   <div className="relative">
@@ -582,7 +339,7 @@ export default function NewUserCreate() {
               required
               minLength={6}
               placeholder="Re-enter password"
-                      className="w-full px-4 py-3 pr-12 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
+                      className={`w-full px-4 py-3 pr-12 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all ${isDarkMode ? "bg-gray-700 border-gray-600 text-gray-100 placeholder-gray-400" : "bg-white border-gray-300 text-gray-900 placeholder-gray-400"}`}
                     />
                     <button
                       type="button"
@@ -629,7 +386,7 @@ export default function NewUserCreate() {
                     label: "Admin",
                     icon: <MdAdminPanelSettings className="w-6 h-6" />,
                   },
-                ].map((role) => (
+                ].filter((role) => canGiveRole(user, role.value)).map((role) => (
                   <label
                     key={role.value}
                     className={`flex flex-col items-center justify-center p-6 rounded-xl border-2 cursor-pointer transition-all hover:shadow-md ${

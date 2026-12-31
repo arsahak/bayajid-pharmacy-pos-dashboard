@@ -6,6 +6,7 @@
  */
 
 import { permissionCategories, getCategoryColorClasses } from "@/lib/permissionsList";
+import { useStore } from "@/lib/store";
 import { PermissionsRecord, PermissionKey } from "@/lib/permissions";
 import {
   MdDashboard,
@@ -46,6 +47,8 @@ export default function PermissionSelector({
   onChange,
   isDarkMode = false,
 }: PermissionSelectorProps) {
+  const { hasPermission } = useStore();
+
   const handlePermissionChange = (key: PermissionKey, checked: boolean) => {
     onChange({
       ...permissions,
@@ -62,26 +65,37 @@ export default function PermissionSelector({
         return (
           <div
             key={category.title}
-            className={`border rounded-lg p-4 ${colorClasses.border} ${colorClasses.bg} hover:shadow-md transition-shadow`}
+            className={`border rounded-lg p-4 hover:shadow-md transition-shadow ${
+              isDarkMode ? "bg-gray-900/40 border-gray-700" : `${colorClasses.border} ${colorClasses.bg}`
+            }`}
           >
-            <h4 className={`text-xs font-bold mb-3 flex items-center uppercase tracking-wider ${colorClasses.text}`}>
+            <h4 className={`text-xs font-bold mb-3 flex items-center uppercase tracking-wider ${isDarkMode ? "text-gray-300" : colorClasses.text}`}>
               {icon}
               {category.title}
             </h4>
             <div className="grid grid-cols-1 gap-2">
-              {category.permissions.map((permission) => (
+              {category.permissions.map((permission) => {
+                const isOn = permissions[permission.key] || false;
+                // The server only lets you give a permission that you have yourself
+                const locked = !isOn && !hasPermission(permission.key);
+
+                return (
                 <label
                   key={permission.key}
-                  className={`flex items-center justify-between p-2.5 bg-white rounded-md border border-gray-200 ${colorClasses.hover} transition-all cursor-pointer group`}
+                  className={`flex items-center justify-between p-2.5 rounded-md border transition-all ${
+                    isDarkMode
+                      ? "bg-gray-800 border-gray-700 hover:border-gray-500"
+                      : `bg-white border-gray-200 ${colorClasses.hover}`
+                  } ${locked ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`}
                 >
                   <div className="flex-1 min-w-0 pr-3">
-                    <div className={`text-sm font-medium group-hover:${colorClasses.text} ${
+                    <div className={`text-sm font-medium ${
                       isDarkMode ? "text-gray-100" : "text-gray-900"
                     }`}>
                       {permission.label}
                     </div>
                     {permission.description && (
-                      <div className="text-xs text-gray-500 mt-0.5">
+                      <div className={`text-xs mt-0.5 ${isDarkMode ? "text-gray-400" : "text-gray-500"}`}>
                         {permission.description}
                       </div>
                     )}
@@ -89,20 +103,19 @@ export default function PermissionSelector({
                   <div className="flex-shrink-0">
                     <input
                       type="checkbox"
-                      checked={permissions[permission.key] || false}
+                      checked={isOn}
+                      disabled={locked}
                       onChange={(e) => handlePermissionChange(permission.key, e.target.checked)}
                       className="sr-only"
                     />
                     <div
                       className={`w-9 h-5 rounded-full transition-colors ${
-                        permissions[permission.key]
-                          ? `bg-${category.color}-600`
-                          : "bg-gray-300"
+                        isOn ? colorClasses.on : isDarkMode ? "bg-gray-600" : "bg-gray-300"
                       }`}
                     >
                       <div
                         className={`w-4 h-4 bg-white rounded-full shadow transform transition-transform ${
-                          permissions[permission.key]
+                          isOn
                             ? "translate-x-4"
                             : "translate-x-0.5"
                         } mt-0.5`}
@@ -110,7 +123,8 @@ export default function PermissionSelector({
                     </div>
                   </div>
                 </label>
-              ))}
+                );
+              })}
             </div>
           </div>
         );

@@ -4,7 +4,7 @@ import { getUserById, updateUser } from "@/app/actions/users";
 import { useStore } from "@/lib/store";
 import { useSidebar } from "@/lib/SidebarContext";
 import { useLanguage } from "@/lib/LanguageContext";
-import { PermissionsRecord } from "@/lib/permissions";
+import { canGiveRole, rolePermissions } from "@/lib/rolePresets";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -26,7 +26,7 @@ interface UserEditProps {
 }
 
 export default function UserEdit({ userId }: UserEditProps) {
-  const { user, authChecked } = useStore();
+  const { user, authChecked, hasPermission } = useStore();
   const { isDarkMode } = useSidebar();
   const { t } = useLanguage();
   const router = useRouter();
@@ -45,82 +45,7 @@ export default function UserEdit({ userId }: UserEditProps) {
     role: "cashier",
     phone: "",
     address: "",
-    permissions: {
-      // Dashboard
-      canViewDashboard: true,
-      
-      // POS & Sales Permissions
-      canViewSales: false,
-      canCreateSales: false,
-      canEditSales: false,
-      canDeleteSales: false,
-      canProcessRefunds: false,
-      canViewSalesReports: false,
-
-      // Order Management Permissions
-      canViewOrders: false,
-      canCreateOrders: false,
-      canEditOrders: false,
-      canDeleteOrders: false,
-      canApproveOrders: false,
-      canCancelOrders: false,
-
-      // Product Management Permissions (includes Barcodes)
-      canViewProducts: false,
-      canAddProducts: false,
-      canEditProducts: false,
-      canDeleteProducts: false,
-      canManageCategories: false,
-      canViewBarcodes: false,
-      canGenerateBarcodes: false,
-      canDeleteBarcodes: false,
-      canManageBarcodes: false,
-
-      // Inventory Management Permissions
-      canViewInventory: false,
-      canManageInventory: false,
-      canAdjustStock: false,
-
-      // Supplier Management Permissions
-      canViewSuppliers: false,
-      canAddSuppliers: false,
-      canEditSuppliers: false,
-      canDeleteSuppliers: false,
-      canManageSuppliers: false,
-
-      // Customer Management Permissions
-      canViewCustomers: false,
-      canAddCustomers: false,
-      canEditCustomers: false,
-      canDeleteCustomers: false,
-      canViewCustomerHistory: false,
-
-      // User Management Permissions
-      canViewUsers: false,
-      canAddUsers: false,
-      canEditUsers: false,
-      canDeleteUsers: false,
-      canManageRoles: false,
-
-      // Store Management Permissions
-      canViewStores: false,
-      canAddStores: false,
-      canEditStores: false,
-      canDeleteStores: false,
-      canManageStoreSettings: false,
-
-      // Reports & Analytics Permissions
-      canViewReports: false,
-      canExportReports: false,
-      canViewAnalytics: false,
-
-      // System Settings Permissions
-      canManageSettings: false,
-      canManagePaymentMethods: false,
-      canManageTaxSettings: false,
-      canManageReceiptSettings: false,
-      canViewSystemLogs: false,
-    },
+    permissions: rolePermissions(""),
   });
 
   useEffect(() => {
@@ -198,177 +123,12 @@ export default function UserEdit({ userId }: UserEditProps) {
     }
   };
 
-  // Get default permissions based on role
-  const getDefaultPermissions = (role: string): PermissionsRecord => {
-    const basePermissions = {
-      // Dashboard
-      canViewDashboard: true,
-      
-      // POS & Sales
-      canViewSales: false,
-      canCreateSales: false,
-      canEditSales: false,
-      canDeleteSales: false,
-      canProcessRefunds: false,
-      canViewSalesReports: false,
-
-      // Orders
-      canViewOrders: false,
-      canCreateOrders: false,
-      canEditOrders: false,
-      canDeleteOrders: false,
-      canApproveOrders: false,
-      canCancelOrders: false,
-
-      // Products
-      canViewProducts: false,
-      canAddProducts: false,
-      canEditProducts: false,
-      canDeleteProducts: false,
-      canManageCategories: false,
-
-      // Barcodes
-      canViewBarcodes: false,
-      canGenerateBarcodes: false,
-      canDeleteBarcodes: false,
-      canManageBarcodes: false,
-
-      // Inventory
-      canViewInventory: false,
-      canManageInventory: false,
-      canAdjustStock: false,
-
-      // Suppliers
-      canViewSuppliers: false,
-      canAddSuppliers: false,
-      canEditSuppliers: false,
-      canDeleteSuppliers: false,
-      canManageSuppliers: false,
-
-      // Customers
-      canViewCustomers: false,
-      canAddCustomers: false,
-      canEditCustomers: false,
-      canDeleteCustomers: false,
-      canViewCustomerHistory: false,
-
-      // Users
-      canViewUsers: false,
-      canAddUsers: false,
-      canEditUsers: false,
-      canDeleteUsers: false,
-      canManageRoles: false,
-
-      // Stores
-      canViewStores: false,
-      canAddStores: false,
-      canEditStores: false,
-      canDeleteStores: false,
-      canManageStoreSettings: false,
-
-      // Reports
-      canViewReports: false,
-      canExportReports: false,
-      canViewAnalytics: false,
-
-      // Settings
-      canManageSettings: false,
-      canManagePaymentMethods: false,
-      canManageTaxSettings: false,
-      canManageReceiptSettings: false,
-      canViewSystemLogs: false,
-    };
-
-    switch (role) {
-      case "cashier":
-        return {
-          ...basePermissions,
-          canViewSales: true,
-          canCreateSales: true,
-          canViewProducts: true,
-          canViewCustomers: true,
-          canAddCustomers: true,
-          canViewDashboard: true,
-        };
-
-      case "manager":
-        return {
-          ...basePermissions,
-          canViewSales: true,
-          canCreateSales: true,
-          canEditSales: true,
-          canViewSalesReports: true,
-          canViewProducts: true,
-          canAddProducts: true,
-          canEditProducts: true,
-          canManageCategories: true,
-          canViewInventory: true,
-          canManageInventory: true,
-          canAdjustStock: true,
-          canViewCustomers: true,
-          canAddCustomers: true,
-          canEditCustomers: true,
-          canViewCustomerHistory: true,
-          canViewReports: true,
-          canViewAnalytics: true,
-          canViewDashboard: true,
-        };
-
-      case "admin":
-        return {
-          ...basePermissions,
-          canViewSales: true,
-          canCreateSales: true,
-          canEditSales: true,
-          canDeleteSales: true,
-          canProcessRefunds: true,
-          canViewSalesReports: true,
-          canViewProducts: true,
-          canAddProducts: true,
-          canEditProducts: true,
-          canDeleteProducts: true,
-          canManageCategories: true,
-          canViewInventory: true,
-          canManageInventory: true,
-          canAdjustStock: true,
-          canViewCustomers: true,
-          canAddCustomers: true,
-          canEditCustomers: true,
-          canDeleteCustomers: true,
-          canViewCustomerHistory: true,
-          canViewUsers: true,
-          canAddUsers: true,
-          canEditUsers: true,
-          canDeleteUsers: true,
-          canManageRoles: true,
-          canViewStores: true,
-          canAddStores: true,
-          canEditStores: true,
-          canDeleteStores: true,
-          canManageStoreSettings: true,
-          canViewReports: true,
-          canExportReports: true,
-          canViewAnalytics: true,
-          canViewDashboard: true,
-          canManageSettings: true,
-          canManagePaymentMethods: true,
-          canManageTaxSettings: true,
-          canManageReceiptSettings: true,
-          canViewSystemLogs: true,
-        };
-
-      default:
-        return basePermissions;
-    }
-  };
-
   // Handle role change and auto-assign permissions
   const handleRoleChange = (newRole: string) => {
-    const defaultPermissions = getDefaultPermissions(newRole);
     setFormData({
       ...formData,
       role: newRole,
-      permissions: defaultPermissions,
+      permissions: rolePermissions(newRole, hasPermission),
     });
   };
 
@@ -671,7 +431,8 @@ export default function UserEdit({ userId }: UserEditProps) {
               </div>
             </div>
 
-            {/* Role Selection - Full Width */}
+            {/* Role Selection - Full Width. Nobody can change their own role */}
+            {userId !== user.id && (
             <div className={`rounded-2xl border p-6 shadow-sm ${isDarkMode ? "bg-gray-800 border-gray-700" : "bg-white border-gray-200"}`}>
               <h3 className={`text-lg font-semibold mb-2 flex items-center ${isDarkMode ? "text-gray-100" : "text-gray-900"}`}>
                 <MdAdminPanelSettings className="w-5 h-5 mr-2 text-indigo-600" />
@@ -698,7 +459,7 @@ export default function UserEdit({ userId }: UserEditProps) {
                     label: "Admin",
                     icon: <MdAdminPanelSettings className="w-6 h-6" />,
                   },
-                ].map((role) => (
+                ].filter((role) => canGiveRole(user, role.value)).map((role) => (
                   <label
                     key={role.value}
                     className={`flex flex-col items-center justify-center p-6 rounded-xl border-2 cursor-pointer transition-all hover:shadow-md ${
@@ -742,6 +503,7 @@ export default function UserEdit({ userId }: UserEditProps) {
                 ))}
               </div>
             </div>
+            )}
 
             {/* Access Permissions - Full Width */}
             <div className={`rounded-2xl border p-6 shadow-sm ${isDarkMode ? "bg-gray-800 border-gray-700" : "bg-white border-gray-200"}`}>

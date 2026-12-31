@@ -145,9 +145,9 @@ export default function CategoryDetailPage() {
   };
 
   const canEditCategories =
-    user?.role === "super_admin" || user?.permissions?.canEditProducts;
+    user?.role === "super_admin" || user?.permissions?.canEditProducts || user?.permissions?.canManageCategories;
   const canDeleteCategories =
-    user?.role === "super_admin" || user?.permissions?.canDeleteProducts;
+    user?.role === "super_admin" || user?.permissions?.canDeleteProducts || user?.permissions?.canManageCategories;
 
   if (!user) return null;
 

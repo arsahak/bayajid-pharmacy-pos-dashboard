@@ -190,7 +190,7 @@ export default function CategoryUpdate() {
   if (!user) return null;
 
   const canEditCategories =
-    user.role === "super_admin" || user.permissions?.canEditProducts;
+    user.role === "super_admin" || user.permissions?.canEditProducts || user.permissions?.canManageCategories;
 
   if (!canEditCategories) {
     return (
