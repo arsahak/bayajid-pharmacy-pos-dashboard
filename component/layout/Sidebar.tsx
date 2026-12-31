@@ -24,7 +24,7 @@ import {
   IoMdSunny,
   IoMdTrendingUp,
 } from "react-icons/io";
-import { MdPublic, MdShoppingCart, MdStore } from "react-icons/md";
+import { MdEditNote, MdPublic, MdShoppingCart, MdStore } from "react-icons/md";
 import { RxDoubleArrowLeft } from "react-icons/rx";
 
 interface MenuItem {
@@ -34,7 +34,8 @@ interface MenuItem {
   expandable?: boolean;
   subItems?: { label: string; path: string; permission?: PermissionKey }[];
   badge?: string;
-  permission?: PermissionKey;
+  /** Several: one of them is enough */
+  permission?: PermissionKey | PermissionKey[];
 }
 
 const getMenuItems = (language: string): MenuItem[] => [
@@ -151,6 +152,12 @@ const getMenuItems = (language: string): MenuItem[] => [
         permission: "canViewSales",
       },
     ],
+  },
+  {
+    icon: <MdEditNote className="w-5 h-5" />,
+    label: getTranslation("noteDueList", language),
+    path: "/due-list",
+    permission: ["canCreateSales", "canViewSales", "canEditSales"],
   },
   {
     icon: <MdShoppingCart className="w-5 h-5" />,
@@ -329,7 +336,7 @@ export default function Sidebar() {
     ? allMenuItems
         .filter((item) => {
           if (!item.permission) return true;
-          return hasPermission(item.permission);
+          return [item.permission].flat().some(hasPermission);
         })
         .map((item) => {
           // Filter subItems based on permissions

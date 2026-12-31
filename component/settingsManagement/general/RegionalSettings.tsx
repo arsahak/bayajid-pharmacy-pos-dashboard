@@ -34,6 +34,7 @@ const RegionalSettings = ({ isDarkMode, formData, handleChange }: RegionalSettin
               isDarkMode ? "bg-gray-700 border-gray-600 text-gray-100" : "bg-gray-50 border-gray-300 text-gray-900"
             }`}
           >
+            <option value="Asia/Dhaka">Bangladesh</option>
             <option value="UTC">UTC</option>
             <option value="America/New_York">Eastern Time</option>
             <option value="America/Chicago">Central Time</option>

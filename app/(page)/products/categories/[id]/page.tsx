@@ -71,7 +71,7 @@ interface Product {
 }
 
 export default function CategoryDetailPage() {
-  const { user } = useStore();
+  const { user, authChecked } = useStore();
   const router = useRouter();
   const params = useParams();
   const categoryId = params.id as string;
@@ -83,12 +83,13 @@ export default function CategoryDetailPage() {
 
   useEffect(() => {
     if (!user) {
-      router.push("/");
+      // Right after a page refresh the user is not loaded yet
+      if (authChecked) router.push("/");
       return;
     }
     loadCategory();
     loadProducts();
-  }, [user, categoryId]);
+  }, [authChecked, user, categoryId]);
 
   const loadCategory = async () => {
     try {
@@ -425,7 +426,7 @@ export default function CategoryDetailPage() {
                       {product.name}
                     </h3>
                     <p className="text-lg font-bold text-indigo-600">
-                      ${product.price.toFixed(2)}
+                      ৳{product.price.toFixed(2)}
                     </p>
                   </div>
                 </div>

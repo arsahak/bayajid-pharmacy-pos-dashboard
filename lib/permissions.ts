@@ -130,11 +130,13 @@ export function useRequirePermission(
 ) {
   const router = useRouter();
   const user = useStore((state) => state.user);
+  const authChecked = useStore((state) => state.authChecked);
   const hasPermission = useStore((state) => state.hasPermission);
 
   useEffect(() => {
     if (!user) {
-      router.push("/");
+      // Right after a page refresh the user is not loaded yet
+      if (authChecked) router.push("/");
       return;
     }
 
@@ -144,7 +146,7 @@ export function useRequirePermission(
     if (!hasAccess) {
       router.push(redirectTo);
     }
-  }, [user, permission, redirectTo, router, hasPermission]);
+  }, [user, authChecked, permission, redirectTo, router, hasPermission]);
 
   return user !== null;
 }
@@ -158,10 +160,12 @@ export function useRequireRole(
 ) {
   const router = useRouter();
   const user = useStore((state) => state.user);
+  const authChecked = useStore((state) => state.authChecked);
 
   useEffect(() => {
     if (!user) {
-      router.push("/");
+      // Right after a page refresh the user is not loaded yet
+      if (authChecked) router.push("/");
       return;
     }
 
@@ -171,7 +175,7 @@ export function useRequireRole(
     if (!hasRole) {
       router.push(redirectTo);
     }
-  }, [user, role, redirectTo, router]);
+  }, [user, authChecked, role, redirectTo, router]);
 
   return user !== null;
 }

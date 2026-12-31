@@ -30,11 +30,13 @@ export default function ProtectedRoute({
   showToast = true,
 }: ProtectedRouteProps) {
   const router = useRouter();
-  const { user, hasPermission } = useStore();
+  const { user, authChecked, hasPermission } = useStore();
 
   useEffect(() => {
     // Check if user is authenticated
     if (!user) {
+      // Right after a page refresh the user is not loaded yet
+      if (!authChecked) return;
       if (showToast) {
         toast.error("Please log in to access this page");
       }
@@ -71,7 +73,7 @@ export default function ProtectedRoute({
         return;
       }
     }
-  }, [user, requiredPermission, requiredRole, redirectTo, router, hasPermission, showToast]);
+  }, [user, authChecked, requiredPermission, requiredRole, redirectTo, router, hasPermission, showToast]);
 
   // Don't render children until we verify access
   if (!user) {

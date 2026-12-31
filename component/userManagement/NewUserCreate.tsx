@@ -22,7 +22,7 @@ import { UserFormSkeleton } from "./components/UserFormSkeleton";
 import PermissionSelector from "./PermissionSelector";
 
 export default function NewUserCreate() {
-  const { user } = useStore();
+  const { user, authChecked } = useStore();
   const { isDarkMode } = useSidebar();
   const { t } = useLanguage();
   const router = useRouter();
@@ -132,7 +132,8 @@ export default function NewUserCreate() {
 
   useEffect(() => {
     if (!user) {
-      router.push("/");
+      // Right after a page refresh the user is not loaded yet
+      if (authChecked) router.push("/");
       return;
     }
     // Simulate initial data loading
@@ -140,7 +141,7 @@ export default function NewUserCreate() {
       setInitialLoading(false);
     }, 500);
     return () => clearTimeout(timer);
-  }, [user, router]);
+  }, [user, authChecked, router]);
 
   const getRoleDescription = (role: string) => {
     switch (role) {

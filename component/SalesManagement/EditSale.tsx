@@ -161,7 +161,7 @@ const EditSale = ({ saleId }: EditSaleProps) => {
               Total Amount
             </p>
             <p className={`font-semibold ${isDarkMode ? "text-green-400" : "text-green-600"}`}>
-              ${sale.total.toFixed(2)}
+              ৳{sale.total.toFixed(2)}
             </p>
           </div>
           <div>
@@ -212,6 +212,8 @@ const EditSale = ({ saleId }: EditSaleProps) => {
                 } focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none`}
                 required
               >
+                {/* Without this a due sale looks "Completed" and cannot be set to it */}
+                {sale.status === "due" && <option value="due">Due</option>}
                 <option value="completed">Completed</option>
                 <option value="refunded">Refunded</option>
                 <option value="partially_refunded">Partially Refunded</option>

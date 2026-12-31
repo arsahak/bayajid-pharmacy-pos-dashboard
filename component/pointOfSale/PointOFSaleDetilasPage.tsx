@@ -3,8 +3,10 @@
 import { createCustomer, getAllCustomers } from "@/app/actions/customers";
 import { getPosCatalog } from "@/app/actions/product";
 import { createSale } from "@/app/actions/sales";
+import { getInvoiceDetails } from "@/app/actions/settings";
 import { getAllStores } from "@/app/actions/stores";
 import { loadCatalog, RawPosProduct, saveCatalog } from "@/lib/posCatalogCache";
+import { DEFAULT_SHOP, ShopDetails } from "@/lib/shopDetails";
 import { useSidebar } from "@/lib/SidebarContext";
 import { useCallback, useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
@@ -85,6 +87,7 @@ const PointOFSaleDetilasPage = () => {
     null
   );
   const [customerPhone, setCustomerPhone] = useState("");
+  const [showCustomerInput, setShowCustomerInput] = useState(false);
   const [customerName, setCustomerName] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
   const [customerSuggestions, setCustomerSuggestions] = useState<Customer[]>(
@@ -116,6 +119,7 @@ const PointOFSaleDetilasPage = () => {
   // Store
   const [storeId, setStoreId] = useState<string>("");
   const [storeName, setStoreName] = useState<string>("");
+  const [shop, setShop] = useState<ShopDetails>(DEFAULT_SHOP);
 
   // UI State
   const [scannerActive, setScannerActive] = useState(false);
@@ -228,6 +232,10 @@ const PointOFSaleDetilasPage = () => {
       }
     };
     fetchStore();
+    // Shop details from Settings; anything not saved there keeps its default
+    getInvoiceDetails()
+      .then((saved) => setShop({ ...DEFAULT_SHOP, ...saved }))
+      .catch((error) => console.error("Invoice details error:", error));
   }, []);
 
   // Products: shown instantly from the browser cache, then only changed products
@@ -646,6 +654,20 @@ const PointOFSaleDetilasPage = () => {
 
   // Removed closePaymentModal - no longer needed
 
+  // createCustomer reads one JSON field, "customerData".
+  const newCustomerForm = () => {
+    const form = new FormData();
+    form.append(
+      "customerData",
+      JSON.stringify({
+        name: customerName.trim() || "Walk-in Customer",
+        phone: customerPhone.trim(),
+        email: customerEmail.trim() || undefined,
+      })
+    );
+    return form;
+  };
+
   const processPayment = async () => {
     const grandTotal = calculateGrandTotal();
     const extra = getExtraCharge();
@@ -666,8 +688,9 @@ const PointOFSaleDetilasPage = () => {
       let customerId = selectedCustomer?._id || selectedCustomer?.id;
       let customerData = selectedCustomer;
 
-      // Auto-create customer if phone exists but no customer selected
-      if (!customerId && customerPhone.trim()) {
+      // Auto-create customer if phone exists but no customer selected. Only for a
+      // whole number: a part of it would put the sale under some other customer.
+      if (!customerId && customerPhone.replace(/\D/g, "").length >= 11) {
         try {
           // Check if customer already exists by phone
           const checkResult = await getAllCustomers({ search: customerPhone.trim(), limit: 1 });
@@ -687,13 +710,7 @@ const PointOFSaleDetilasPage = () => {
             };
           } else {
             // Create new customer with phone (name and email optional)
-            const formData = new FormData();
-            formData.append("name", customerName.trim() || "Walk-in Customer");
-            formData.append("phone", customerPhone.trim());
-            if (customerEmail.trim()) formData.append("email", customerEmail.trim());
-            formData.append("loyaltyPoints", "0");
-
-            const createResult = await createCustomer(formData);
+            const createResult = await createCustomer(newCustomerForm());
             if (createResult.success && createResult.data) {
               customerId = createResult.data._id;
               customerData = {
@@ -707,6 +724,8 @@ const PointOFSaleDetilasPage = () => {
                 totalSpent: createResult.data.totalSpent || 0,
               };
               toast.success("New customer created");
+            } else {
+              toast.error("Customer was not saved: " + (createResult.error || "unknown error"));
             }
           }
         } catch (error) {
@@ -823,6 +842,16 @@ const PointOFSaleDetilasPage = () => {
       return;
     }
 
+    // Without a customer nobody knows later who has to pay. The whole number:
+    // a part of it would match some other customer.
+    if (!selectedCustomer && customerPhone.replace(/\D/g, "").length < 11) {
+      toast.error("Due sale: enter the customer's full mobile number");
+      // The box is folded away until the customer part is open.
+      setShowCustomerInput(true);
+      setTimeout(() => phoneInputRef.current?.focus(), 0);
+      return;
+    }
+
     setIsProcessing(true);
     try {
       // Handle customer
@@ -846,13 +875,7 @@ const PointOFSaleDetilasPage = () => {
               totalSpent: existingCustomer.totalSpent || 0,
             };
           } else {
-            const formData = new FormData();
-            formData.append("name", customerName.trim() || "Walk-in Customer");
-            formData.append("phone", customerPhone.trim());
-            if (customerEmail.trim()) formData.append("email", customerEmail.trim());
-            formData.append("loyaltyPoints", "0");
-
-            const createResult = await createCustomer(formData);
+            const createResult = await createCustomer(newCustomerForm());
             if (createResult.success && createResult.data) {
               customerId = createResult.data._id;
               customerData = {
@@ -866,6 +889,9 @@ const PointOFSaleDetilasPage = () => {
                 totalSpent: createResult.data.totalSpent || 0,
               };
               toast.success("New customer created");
+            } else {
+              toast.error("Customer was not saved: " + (createResult.error || "unknown error"));
+              return;
             }
           }
         } catch (error) {
@@ -1093,6 +1119,8 @@ const PointOFSaleDetilasPage = () => {
           setExtraCharge={setExtraCharge}
           processPayment={processPayment}
           phoneInputRef={phoneInputRef}
+          showCustomerInput={showCustomerInput}
+          setShowCustomerInput={setShowCustomerInput}
           appliedDiscount={appliedDiscount}
           setAppliedDiscount={setAppliedDiscount}
           discountType={discountType}
@@ -1118,6 +1146,7 @@ const PointOFSaleDetilasPage = () => {
         showInvoiceModal={showInvoiceModal}
         lastInvoice={lastInvoice}
         storeName={storeName}
+        shop={shop}
         startNewSale={startNewSale}
         showCashChangeOnInvoice={showCashChangeOnInvoice}
       />

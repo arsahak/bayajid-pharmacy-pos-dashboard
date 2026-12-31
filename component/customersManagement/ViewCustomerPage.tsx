@@ -34,6 +34,7 @@ interface Customer {
   membershipType: "none" | "regular" | "silver" | "gold" | "platinum";
   loyaltyPoints: number;
   totalSpent: number;
+  dueTotal?: number;
   visitCount: number;
   lastVisit?: string;
   notes?: string;
@@ -465,10 +466,19 @@ const ViewCustomerPage = ({ customerId }: ViewCustomerPageProps) => {
               <div className="space-y-4">
                 <div>
                   <div className={`text-sm ${isDarkMode ? "text-gray-400" : "text-gray-500"}`}>
+                    Total Due
+                  </div>
+                  <div className={`text-2xl font-bold ${customer.dueTotal ? "text-orange-500" : "text-green-500"}`}>
+                    ৳{(customer.dueTotal || 0).toFixed(2)}
+                  </div>
+                </div>
+
+                <div>
+                  <div className={`text-sm ${isDarkMode ? "text-gray-400" : "text-gray-500"}`}>
                     Total Spent
                   </div>
                   <div className="text-2xl font-bold text-green-500">
-                    ${customer.totalSpent.toFixed(2)}
+                    ৳{customer.totalSpent.toFixed(2)}
                   </div>
                 </div>
 

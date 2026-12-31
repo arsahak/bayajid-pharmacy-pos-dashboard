@@ -151,7 +151,7 @@ const TodaysSales = () => {
         new Date(sale.createdAt).toLocaleDateString(),
         new Date(sale.createdAt).toLocaleTimeString(),
         sale.customerId?.name || "Walk-in",
-        `$${sale.total.toFixed(2)}`,
+        sale.total.toFixed(2),
         sale.status,
         sale.cashierId?.name || "N/A",
       ]),
@@ -176,6 +176,8 @@ const TodaysSales = () => {
         return <MdCancel className="text-red-500" />;
       case "partially_refunded":
         return <MdWarning className="text-yellow-500" />;
+      case "due":
+        return <MdWarning className="text-orange-500" />;
       default:
         return null;
     }
@@ -189,6 +191,8 @@ const TodaysSales = () => {
         return "bg-red-100 text-red-700 border-red-300";
       case "partially_refunded":
         return "bg-yellow-100 text-yellow-700 border-yellow-300";
+      case "due":
+        return "bg-orange-100 text-orange-700 border-orange-300";
       default:
         return "bg-gray-100 text-gray-700 border-gray-300";
     }
@@ -250,7 +254,7 @@ const TodaysSales = () => {
                 Total Revenue
               </p>
               <h3 className="text-2xl font-bold text-white">
-                ${stats.totalRevenue.toFixed(2)}
+                ৳{stats.totalRevenue.toFixed(2)}
               </h3>
             </div>
             <div className="p-3 rounded-xl bg-white/20 backdrop-blur-sm text-white shadow-inner">
@@ -267,7 +271,7 @@ const TodaysSales = () => {
                 Total Discount
               </p>
               <h3 className="text-2xl font-bold text-white">
-                ${stats.totalDiscount.toFixed(2)}
+                ৳{stats.totalDiscount.toFixed(2)}
               </h3>
             </div>
             <div className="p-3 rounded-xl bg-white/20 backdrop-blur-sm text-white shadow-inner">
@@ -480,7 +484,7 @@ const TodaysSales = () => {
                           isDarkMode ? "text-green-400" : "text-green-600"
                         }`}
                       >
-                        ${sale.total.toFixed(2)}
+                        ৳{sale.total.toFixed(2)}
                       </span>
                     </td>
                     <td className="px-4 py-3">

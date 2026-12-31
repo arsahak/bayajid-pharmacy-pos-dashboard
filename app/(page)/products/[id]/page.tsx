@@ -186,7 +186,7 @@ const ProductDetailSkeleton = ({ isDarkMode }: { isDarkMode: boolean }) => {
 };
 
 export default function ProductDetailPage() {
-  const { user } = useStore();
+  const { user, authChecked } = useStore();
   const { isDarkMode } = useSidebar();
   const router = useRouter();
   const params = useParams();
@@ -198,11 +198,12 @@ export default function ProductDetailPage() {
 
   useEffect(() => {
     if (!user) {
-      router.push("/");
+      // Right after a page refresh the user is not loaded yet
+      if (authChecked) router.push("/");
       return;
     }
     loadProduct();
-  }, [user, productId]);
+  }, [user, authChecked, productId]);
 
   const loadProduct = async () => {
     try {

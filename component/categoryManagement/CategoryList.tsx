@@ -16,7 +16,7 @@ import { CategoryTable } from "./components/CategoryTable";
 import { Category, Pagination } from "./types";
 
 export default function CategoryList() {
-  const { user } = useStore();
+  const { user, authChecked } = useStore();
   const router = useRouter();
   const { isDarkMode } = useSidebar();
   const { language } = useLanguage();
@@ -69,11 +69,12 @@ export default function CategoryList() {
 
   useEffect(() => {
     if (!user) {
-      router.push("/");
+      // Right after a page refresh the user is not loaded yet
+      if (authChecked) router.push("/");
       return;
     }
     loadCategories();
-  }, [user, router, currentPage, searchTerm, loadCategories]);
+  }, [user, authChecked, router, currentPage, searchTerm, loadCategories]);
 
   const handleSearch = (value: string) => {
     setSearchTerm(value);

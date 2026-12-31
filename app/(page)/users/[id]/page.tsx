@@ -51,7 +51,7 @@ interface UserData {
 
 export default function ViewUserPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const { user } = useStore();
+  const { user, authChecked } = useStore();
   const { isDarkMode } = useSidebar();
   const { t } = useLanguage();
   const router = useRouter();
@@ -60,11 +60,12 @@ export default function ViewUserPage({ params }: { params: Promise<{ id: string 
 
   useEffect(() => {
     if (!user) {
-      router.push("/");
+      // Right after a page refresh the user is not loaded yet
+      if (authChecked) router.push("/");
       return;
     }
     loadUser();
-  }, [id, user, router]);
+  }, [id, user, authChecked, router]);
 
   const loadUser = async () => {
     try {

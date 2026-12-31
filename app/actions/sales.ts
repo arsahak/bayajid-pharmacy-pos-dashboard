@@ -14,6 +14,16 @@ async function getAuthHeaders() {
 }
 
 /**
+ * The API filters by ?from= and ?to=. A plain date (2026-12-31) means that whole
+ * day in Bangladesh; a full timestamp is passed on as it is.
+ */
+function appendDateRange(query: URLSearchParams, start?: string, end?: string) {
+  const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
+  if (start) query.append("from", isDay(start) ? `${start}T00:00:00.000+06:00` : start);
+  if (end) query.append("to", isDay(end) ? `${end}T23:59:59.999+06:00` : end);
+}
+
+/**
  * GET /api/sales/stats/summary - Get sales statistics
  */
 export async function getSalesStats(params?: {
@@ -24,8 +34,7 @@ export async function getSalesStats(params?: {
   try {
     const headers = await getAuthHeaders();
     const queryParams = new URLSearchParams();
-    if (params?.startDate) queryParams.append("startDate", params.startDate);
-    if (params?.endDate) queryParams.append("endDate", params.endDate);
+    appendDateRange(queryParams, params?.startDate, params?.endDate);
     if (params?.storeId) queryParams.append("storeId", params.storeId);
 
     const url = `${API_URL}/api/sales/stats/summary${queryParams.toString() ? `?${queryParams}` : ""}`;
@@ -51,6 +60,7 @@ export async function getAllSales(params?: {
   page?: number;
   limit?: number;
   search?: string;
+  status?: string;
   startDate?: string;
   endDate?: string;
   storeId?: string;
@@ -61,8 +71,8 @@ export async function getAllSales(params?: {
     if (params?.page) queryParams.append("page", params.page.toString());
     if (params?.limit) queryParams.append("limit", params.limit.toString());
     if (params?.search) queryParams.append("search", params.search);
-    if (params?.startDate) queryParams.append("startDate", params.startDate);
-    if (params?.endDate) queryParams.append("endDate", params.endDate);
+    if (params?.status) queryParams.append("status", params.status);
+    appendDateRange(queryParams, params?.startDate, params?.endDate);
     if (params?.storeId) queryParams.append("storeId", params.storeId);
 
     const url = `${API_URL}/api/sales${queryParams.toString() ? `?${queryParams}` : ""}`;

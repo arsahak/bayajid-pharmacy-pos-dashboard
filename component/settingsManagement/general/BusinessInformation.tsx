@@ -88,6 +88,70 @@ const BusinessInformation = ({ isDarkMode, formData, handleChange }: BusinessInf
             }`}
           />
         </div>
+
+        <div className="md:col-span-2">
+          <label className={`block text-sm font-medium mb-2 ${isDarkMode ? "text-gray-300" : "text-gray-700"}`}>
+            Address (printed on the invoice)
+          </label>
+          <input
+            type="text"
+            name="address"
+            value={formData.address}
+            onChange={handleChange}
+            placeholder="Road, town, district"
+            className={`w-full px-4 py-2 rounded-lg border-2 ${
+              isDarkMode ? "bg-gray-700 border-gray-600 text-gray-100" : "bg-gray-50 border-gray-300 text-gray-900"
+            }`}
+          />
+        </div>
+
+        <div>
+          <label className={`block text-sm font-medium mb-2 ${isDarkMode ? "text-gray-300" : "text-gray-700"}`}>
+            Mobile
+          </label>
+          <input
+            type="text"
+            name="phone"
+            value={formData.phone}
+            onChange={handleChange}
+            placeholder="01XXXXXXXXX"
+            className={`w-full px-4 py-2 rounded-lg border-2 ${
+              isDarkMode ? "bg-gray-700 border-gray-600 text-gray-100" : "bg-gray-50 border-gray-300 text-gray-900"
+            }`}
+          />
+        </div>
+
+        <div>
+          <label className={`block text-sm font-medium mb-2 ${isDarkMode ? "text-gray-300" : "text-gray-700"}`}>
+            Website
+          </label>
+          <input
+            type="text"
+            name="website"
+            value={formData.website}
+            onChange={handleChange}
+            placeholder="www.example.com"
+            className={`w-full px-4 py-2 rounded-lg border-2 ${
+              isDarkMode ? "bg-gray-700 border-gray-600 text-gray-100" : "bg-gray-50 border-gray-300 text-gray-900"
+            }`}
+          />
+        </div>
+
+        <div className="md:col-span-2">
+          <label className={`block text-sm font-medium mb-2 ${isDarkMode ? "text-gray-300" : "text-gray-700"}`}>
+            Proprietor
+          </label>
+          <input
+            type="text"
+            name="proprietor"
+            value={formData.proprietor}
+            onChange={handleChange}
+            placeholder="Owner printed on the invoice"
+            className={`w-full px-4 py-2 rounded-lg border-2 ${
+              isDarkMode ? "bg-gray-700 border-gray-600 text-gray-100" : "bg-gray-50 border-gray-300 text-gray-900"
+            }`}
+          />
+        </div>
       </div>
     </div>
   );

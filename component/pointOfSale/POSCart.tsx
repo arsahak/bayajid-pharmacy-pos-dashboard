@@ -1,7 +1,7 @@
 "use client";
 import { useLanguage } from "@/lib/LanguageContext";
 import { getTranslation } from "@/lib/translations";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { IoMdCash } from "react-icons/io";
 import {
   MdAdd,
@@ -55,6 +55,8 @@ interface POSCartProps {
   setExtraCharge: (val: number) => void;
   processPayment: () => void;
   phoneInputRef: React.RefObject<HTMLInputElement | null>;
+  showCustomerInput: boolean;
+  setShowCustomerInput: (show: boolean) => void;
   appliedDiscount: number;
   setAppliedDiscount: (val: number) => void;
   discountType: "percent" | "fixed";
@@ -105,6 +107,8 @@ export const POSCart = ({
   setExtraCharge,
   processPayment,
   phoneInputRef,
+  showCustomerInput,
+  setShowCustomerInput,
   appliedDiscount,
   setAppliedDiscount,
   discountType,
@@ -121,7 +125,6 @@ export const POSCart = ({
   const t = (key: string) => getTranslation(key, language);
   const formatCurrency = (amount: number) => `৳${amount.toFixed(2)}`;
 
-  const [showCustomerInput, setShowCustomerInput] = useState(false);
 
   // Refs for quantity inputs to enable Enter-to-next-item navigation
   const quantityInputRefs = useRef<{ [key: string]: HTMLInputElement | null }>({});

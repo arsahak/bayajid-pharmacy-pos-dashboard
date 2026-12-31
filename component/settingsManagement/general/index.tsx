@@ -2,6 +2,7 @@
 "use client";
 import { useSidebar } from "@/lib/SidebarContext";
 import { getGeneralSettings, updateGeneralSettings } from "@/app/actions/settings";
+import { DEFAULT_SHOP } from "@/lib/shopDetails";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
@@ -21,8 +22,12 @@ const GeneralSettings = () => {
     businessType: "retail",
     logo: "",
     tagline: "",
-    currency: "USD",
-    currencySymbol: "$",
+    address: "",
+    phone: "",
+    website: "",
+    proprietor: "",
+    currency: "BDT",
+    currencySymbol: "৳",
     currencyPosition: "before",
     timezone: "UTC",
     dateFormat: "YYYY-MM-DD",
@@ -49,8 +54,13 @@ const GeneralSettings = () => {
         businessType: settings.businessType || "retail",
         logo: settings.logo || "",
         tagline: settings.tagline || "",
-        currency: settings.currency || "USD",
-        currencySymbol: settings.currencySymbol || "$",
+        // Never saved: show what the invoice prints now
+        address: settings.address ?? DEFAULT_SHOP.address,
+        phone: settings.phone ?? DEFAULT_SHOP.phone,
+        website: settings.website ?? DEFAULT_SHOP.website,
+        proprietor: settings.proprietor ?? DEFAULT_SHOP.proprietor,
+        currency: settings.currency || "BDT",
+        currencySymbol: settings.currencySymbol || "৳",
         currencyPosition: settings.currencyPosition || "before",
         timezone: settings.timezone || "UTC",
         dateFormat: settings.dateFormat || "YYYY-MM-DD",

@@ -64,7 +64,6 @@ const CustomersDetials = () => {
         const customersList = result.data.customers || [];
         setCustomers(customersList);
         setFilteredCustomers(customersList);
-        toast.success(`${customersList.length} customers loaded`);
       } else {
         toast.error(result.error || "Failed to load customers");
         setCustomers([]);
@@ -483,7 +482,7 @@ const CustomersDetials = () => {
                             Spent:
                           </span>{" "}
                           <span className="font-semibold">
-                            ${customer.totalSpent.toFixed(2)}
+                            ৳{customer.totalSpent.toFixed(2)}
                           </span>
                         </div>
                         <div>

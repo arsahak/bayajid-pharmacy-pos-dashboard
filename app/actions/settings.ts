@@ -1,6 +1,7 @@
 "use server";
 
 import { auth } from "@/auth";
+import type { ShopDetails } from "@/lib/shopDetails";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -18,6 +19,10 @@ export interface GeneralSettingsData {
   businessType: string;
   logo: string;
   tagline: string;
+  address: string;
+  phone: string;
+  website: string;
+  proprietor: string;
   currency: string;
   currencySymbol: string;
   currencyPosition: string;
@@ -53,6 +58,10 @@ export async function getGeneralSettings(): Promise<{
         businessType: s.businessType,
         logo: s.logo,
         tagline: s.tagline,
+        address: s.address,
+        phone: s.phone,
+        website: s.website,
+        proprietor: s.proprietor,
         currency: s.currency,
         currencySymbol: s.currencySymbol,
         currencyPosition: s.currencyPosition,
@@ -65,6 +74,21 @@ export async function getGeneralSettings(): Promise<{
   } catch (error) {
     console.error("Get settings error:", error);
     return { success: false, error: "An unexpected error occurred" };
+  }
+}
+
+/**
+ * GET /api/settings/invoice - shop details for the invoice, for every cashier.
+ * Holds only what was saved in Settings; empty when it cannot be loaded.
+ */
+export async function getInvoiceDetails(): Promise<Partial<ShopDetails>> {
+  try {
+    const headers = await getAuthHeaders();
+    const response = await fetch(`${API_URL}/api/settings/invoice`, { headers, cache: "no-store" });
+    return response.ok ? await response.json() : {};
+  } catch (error) {
+    console.error("Get invoice details error:", error);
+    return {};
   }
 }
 

@@ -100,8 +100,11 @@ interface CartItem {
 
 interface Store {
   user: User | null;
+  /** False until the session was looked up once: a missing user means nothing before that */
+  authChecked: boolean;
   cart: CartItem[];
   setUser: (user: User | null) => void;
+  setAuthChecked: () => void;
   clearAuth: () => void;
   hasPermission: (permission: keyof Permissions) => boolean;
   addToCart: (item: CartItem) => void;
@@ -122,12 +125,22 @@ export const useStore = create<Store>()(
   persist(
     (set, get) => ({
       user: null,
+      authChecked: false,
       cart: [],
 
-      setUser: (user) => set({ user }),
+      // Keeps the same object when nothing changed: pages reload their data (and
+      // reset their form) when `user` changes, and the session is synced every 30s
+      setUser: (user) =>
+        set((state) =>
+          JSON.stringify(state.user) === JSON.stringify(user)
+            ? { authChecked: true }
+            : { user, authChecked: true }
+        ),
+
+      setAuthChecked: () => set({ authChecked: true }),
 
       clearAuth: () => {
-        set({ user: null, cart: [] });
+        set({ user: null, cart: [], authChecked: true });
       },
 
       hasPermission: (permission: keyof Permissions) => {

@@ -343,10 +343,10 @@ const ViewSaleDetails = ({ saleId }: ViewSaleDetailsProps) => {
                     </span>
                   </td>
                   <td className="px-4 py-3 text-right">
-                    ${item.unitPrice.toFixed(2)}
+                    ৳{item.unitPrice.toFixed(2)}
                   </td>
                   <td className="px-4 py-3 text-right text-green-600">
-                    {item.discount > 0 ? `-$${item.discount.toFixed(2)}` : "-"}
+                    {item.discount > 0 ? `-৳${item.discount.toFixed(2)}` : "-"}
                   </td>
                   <td className="px-4 py-3 text-right">
                     <span
@@ -354,7 +354,7 @@ const ViewSaleDetails = ({ saleId }: ViewSaleDetailsProps) => {
                         isDarkMode ? "text-indigo-400" : "text-indigo-600"
                       }`}
                     >
-                      ${item.total.toFixed(2)}
+                      ৳{item.total.toFixed(2)}
                     </span>
                   </td>
                 </tr>
@@ -407,7 +407,7 @@ const ViewSaleDetails = ({ saleId }: ViewSaleDetailsProps) => {
                     isDarkMode ? "text-green-400" : "text-green-600"
                   }`}
                 >
-                  ${payment.amount.toFixed(2)}
+                  ৳{payment.amount.toFixed(2)}
                 </span>
               </div>
             ))}
@@ -438,14 +438,14 @@ const ViewSaleDetails = ({ saleId }: ViewSaleDetailsProps) => {
                   isDarkMode ? "text-gray-100" : "text-gray-900"
                 }`}
               >
-                ${sale.subtotal.toFixed(2)}
+                ৳{sale.subtotal.toFixed(2)}
               </span>
             </div>
             {sale.discount > 0 && (
               <div className="flex justify-between">
                 <span className="text-green-600">Discount:</span>
                 <span className="text-green-600 font-semibold">
-                  -${sale.discount.toFixed(2)}
+                  -৳{sale.discount.toFixed(2)}
                 </span>
               </div>
             )}
@@ -462,7 +462,7 @@ const ViewSaleDetails = ({ saleId }: ViewSaleDetailsProps) => {
                   isDarkMode ? "text-indigo-400" : "text-indigo-600"
                 }`}
               >
-                ${sale.total.toFixed(2)}
+                ৳{sale.total.toFixed(2)}
               </span>
             </div>
           </div>

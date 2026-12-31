@@ -1,5 +1,6 @@
 "use client";
 import { useLanguage } from "@/lib/LanguageContext";
+import { DEFAULT_LOGO, ShopDetails } from "@/lib/shopDetails";
 import { getTranslation } from "@/lib/translations";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
@@ -16,6 +17,7 @@ interface InvoiceModalProps {
   showInvoiceModal: boolean;
   lastInvoice: Invoice | null;
   storeName: string;
+  shop: ShopDetails;
   startNewSale: () => void;
   showCashChangeOnInvoice?: boolean;
 }
@@ -24,6 +26,7 @@ export const InvoiceModal = ({
   showInvoiceModal,
   lastInvoice,
   storeName,
+  shop,
   startNewSale,
   showCashChangeOnInvoice = true,
 }: InvoiceModalProps) => {
@@ -106,8 +109,10 @@ export const InvoiceModal = ({
   };
 
   const downloadReceipt = async () => {
+    let clone: HTMLElement | null = null;
     try {
-      const html2canvas = (await import("html2canvas")).default;
+      // html2canvas-pro: the original cannot read the lab() colours of Tailwind 4
+      const html2canvas = (await import("html2canvas-pro")).default;
       const { jsPDF } = await import("jspdf");
 
       const element = document.getElementById("receipt-print-area");
@@ -118,7 +123,7 @@ export const InvoiceModal = ({
 
       toast.loading("Generating PDF...", { id: "download" });
 
-      const clone = element.cloneNode(true) as HTMLElement;
+      clone = element.cloneNode(true) as HTMLElement;
       clone.style.position = 'absolute';
       clone.style.left = '-9999px';
       clone.style.top = '0';
@@ -136,8 +141,6 @@ export const InvoiceModal = ({
         windowHeight: clone.scrollHeight
       });
 
-      document.body.removeChild(clone);
-
       const imgData = canvas.toDataURL("image/png");
       
       const pdfWidth = 70;
@@ -149,13 +152,17 @@ export const InvoiceModal = ({
         format: [pdfWidth, pdfHeight],
       });
 
-      pdf.addImage(imgData, "PNG", 0, 0, pdfWidth, pdfHeight);
+      // Compressed: without it a receipt is a 7 MB file
+      pdf.addImage(imgData, "PNG", 0, 0, pdfWidth, pdfHeight, undefined, "FAST");
       pdf.save(`Receipt_${lastInvoice.invoiceNumber}.pdf`);
 
       toast.success("Receipt PDF downloaded!", { id: "download" });
     } catch (error) {
       console.error("Download error:", error);
       toast.error("Failed to generate PDF", { id: "download" });
+    } finally {
+      // A copy left behind would block printing (duplicate receipt check)
+      clone?.remove();
     }
   };
 
@@ -409,7 +416,10 @@ export const InvoiceModal = ({
               {/* Logo - Optimized for thermal printer */}
               <div className="flex justify-center mb-1">
                 <img
-                  src="/invoicelogo.png"
+                  src={shop.logo || DEFAULT_LOGO}
+                  onError={(e) => {
+                    if (!e.currentTarget.src.endsWith(DEFAULT_LOGO)) e.currentTarget.src = DEFAULT_LOGO;
+                  }}
                   alt="Logo"
                   className="w-9 h-9 object-contain"
                   style={{
@@ -421,22 +431,25 @@ export const InvoiceModal = ({
 
               {/* Company Name */}
               <h3 className="font-black text-sm uppercase tracking-wider mb-1">
-                {storeName}
+                {shop.businessName || storeName}
               </h3>
 
               {/* Shop details - each line is kept short (≤ 31 characters)
                   so nothing wraps on the 58mm receipt at this font size */}
               <div className="text-[9px] leading-snug text-gray-800">
-                <p className="font-semibold">Senter More, Birganj, Dinajpur</p>
-                <p className="font-semibold">www.bayajid.com</p>
-                <p className="font-semibold">Mobile : 01780516773</p>
+                {shop.tagline && <p className="font-semibold">{shop.tagline}</p>}
+                {shop.address && <p className="font-semibold">{shop.address}</p>}
+                {shop.website && <p className="font-semibold">{shop.website}</p>}
+                {shop.phone && <p className="font-semibold">Mobile : {shop.phone}</p>}
               </div>
 
               {/* Proprietor */}
-              <div className="mt-1 pt-1 border-t border-dashed border-gray-700 text-[9px] leading-snug text-gray-800">
-                <p className="font-semibold">Proprietor</p>
-                <p className="font-bold">DMF MD BAYAJID BOSTAMI PRAN</p>
-              </div>
+              {shop.proprietor && (
+                <div className="mt-1 pt-1 border-t border-dashed border-gray-700 text-[9px] leading-snug text-gray-800">
+                  <p className="font-semibold">Proprietor</p>
+                  <p className="font-bold">{shop.proprietor}</p>
+                </div>
+              )}
             </div>
 
             {/* DUE SALE Badge */}

@@ -109,6 +109,7 @@ const SalesHistory = () => {
         page: pagination.page,
         limit: pagination.limit,
         search: searchQuery || undefined,
+        status: statusFilter === "all" ? undefined : statusFilter,
         startDate: dateFrom || undefined,
         endDate: dateTo || undefined,
         storeId: selectedStore || undefined,
@@ -128,7 +129,7 @@ const SalesHistory = () => {
     } finally {
       setLoading(false);
     }
-  }, [pagination.page, pagination.limit, searchQuery, dateFrom, dateTo, selectedStore]);
+  }, [pagination.page, pagination.limit, searchQuery, statusFilter, dateFrom, dateTo, selectedStore]);
 
   const fetchStats = useCallback(async () => {
     try {
@@ -166,7 +167,7 @@ const SalesHistory = () => {
         new Date(sale.createdAt).toLocaleTimeString(),
         sale.customerId?.name || "Walk-in",
         sale.storeId?.name || "N/A",
-        `$${sale.total.toFixed(2)}`,
+        sale.total.toFixed(2),
         sale.status,
         sale.cashierId?.name || "N/A",
       ]),
@@ -191,6 +192,8 @@ const SalesHistory = () => {
         return <MdCancel className="text-red-500" />;
       case "partially_refunded":
         return <MdWarning className="text-yellow-500" />;
+      case "due":
+        return <MdWarning className="text-orange-500" />;
       default:
         return null;
     }
@@ -204,6 +207,8 @@ const SalesHistory = () => {
         return "bg-red-100 text-red-700 border-red-300";
       case "partially_refunded":
         return "bg-yellow-100 text-yellow-700 border-yellow-300";
+      case "due":
+        return "bg-orange-100 text-orange-700 border-orange-300";
       default:
         return "bg-gray-100 text-gray-700 border-gray-300";
     }
@@ -260,7 +265,7 @@ const SalesHistory = () => {
                 Total Revenue
               </p>
               <h3 className="text-2xl font-bold text-white">
-                ${stats.totalRevenue.toFixed(2)}
+                ৳{stats.totalRevenue.toFixed(2)}
               </h3>
             </div>
             <div className="p-3 rounded-xl bg-white/20 backdrop-blur-sm text-white shadow-inner">
@@ -277,7 +282,7 @@ const SalesHistory = () => {
                 Total Discount
               </p>
               <h3 className="text-2xl font-bold text-white">
-                ${stats.totalDiscount.toFixed(2)}
+                ৳{stats.totalDiscount.toFixed(2)}
               </h3>
             </div>
             <div className="p-3 rounded-xl bg-white/20 backdrop-blur-sm text-white shadow-inner">
@@ -353,7 +358,10 @@ const SalesHistory = () => {
           {/* Status Filter */}
           <select
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
+            onChange={(e) => {
+              setStatusFilter(e.target.value);
+              setPagination({ ...pagination, page: 1 });
+            }}
             className={`px-4 py-2 rounded-lg border ${
               isDarkMode
                 ? "bg-gray-700 border-gray-600 text-gray-100"
@@ -362,6 +370,7 @@ const SalesHistory = () => {
           >
             <option value="all">All Status</option>
             <option value="completed">Completed</option>
+            <option value="due">Due</option>
             <option value="refunded">Refunded</option>
             <option value="partially_refunded">Partially Refunded</option>
           </select>
@@ -566,7 +575,7 @@ const SalesHistory = () => {
                           isDarkMode ? "text-green-400" : "text-green-600"
                         }`}
                       >
-                        ${sale.total.toFixed(2)}
+                        ৳{sale.total.toFixed(2)}
                       </span>
                     </td>
                     <td className="px-4 py-3">

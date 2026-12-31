@@ -11,6 +11,7 @@ import { getCurrentSession } from "@/app/actions/auth";
 export default function SessionSync() {
   const setUser = useStore((state) => state.setUser);
   const clearAuth = useStore((state) => state.clearAuth);
+  const setAuthChecked = useStore((state) => state.setAuthChecked);
   const [syncing, setSyncing] = useState(true);
 
   useEffect(() => {
@@ -42,7 +43,8 @@ export default function SessionSync() {
         }
       } catch (error) {
         console.error("Error syncing session:", error);
-        if (mounted) clearAuth();
+        // Could not ask the server (network, new version deployed): keep the user
+        if (mounted) setAuthChecked();
       } finally {
         if (mounted) setSyncing(false);
       }
@@ -58,7 +60,7 @@ export default function SessionSync() {
       mounted = false;
       clearInterval(interval);
     };
-  }, [setUser, clearAuth]);
+  }, [setUser, clearAuth, setAuthChecked]);
 
   // Show nothing while syncing to prevent flash
   if (syncing) {

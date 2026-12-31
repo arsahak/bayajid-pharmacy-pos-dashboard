@@ -34,6 +34,7 @@ const CurrencySettings = ({ isDarkMode, formData, handleChange }: CurrencySettin
               isDarkMode ? "bg-gray-700 border-gray-600 text-gray-100" : "bg-gray-50 border-gray-300 text-gray-900"
             }`}
           >
+            <option value="BDT">BDT</option>
             <option value="USD">USD</option>
             <option value="EUR">EUR</option>
             <option value="GBP">GBP</option>

@@ -26,7 +26,7 @@ interface UserEditProps {
 }
 
 export default function UserEdit({ userId }: UserEditProps) {
-  const { user } = useStore();
+  const { user, authChecked } = useStore();
   const { isDarkMode } = useSidebar();
   const { t } = useLanguage();
   const router = useRouter();
@@ -125,7 +125,8 @@ export default function UserEdit({ userId }: UserEditProps) {
 
   useEffect(() => {
     if (!user) {
-      router.push("/");
+      // Right after a page refresh the user is not loaded yet
+      if (authChecked) router.push("/");
       return;
     }
     loadUser();
@@ -135,7 +136,7 @@ export default function UserEdit({ userId }: UserEditProps) {
     }, 500);
 
     return () => clearTimeout(timer);
-  }, [userId, user, router]);
+  }, [userId, user, authChecked, router]);
 
   const loadUser = async () => {
     try {

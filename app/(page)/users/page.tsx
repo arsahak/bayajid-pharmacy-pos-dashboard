@@ -50,7 +50,7 @@ interface Pagination {
 }
 
 export default function UsersPage() {
-  const { user } = useStore();
+  const { user, authChecked } = useStore();
   const { isDarkMode } = useSidebar();
   const router = useRouter();
   const [users, setUsers] = useState<User[]>([]);
@@ -107,11 +107,12 @@ export default function UsersPage() {
 
   useEffect(() => {
     if (!user) {
-      router.push("/");
+      // Right after a page refresh the user is not loaded yet
+      if (authChecked) router.push("/");
       return;
     }
     loadUsers();
-  }, [user, router, loadUsers]);
+  }, [user, authChecked, router, loadUsers]);
 
   const handleSearch = (value: string) => {
     setSearchTerm(value);
