@@ -112,7 +112,6 @@ export async function createSale(formData: FormData) {
 
     console.log("Creating sale - URL:", `${API_URL}/api/sales`);
     console.log("Creating sale - Data:", saleData);
-    console.log("Creating sale - Headers:", headers);
 
     const response = await fetch(`${API_URL}/api/sales`, {
       method: "POST",

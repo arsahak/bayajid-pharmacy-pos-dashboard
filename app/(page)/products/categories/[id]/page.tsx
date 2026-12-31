@@ -1,6 +1,10 @@
 "use client";
 
-import api from "@/lib/api";
+import {
+  deleteCategory,
+  getCategoryById,
+  getCategoryProducts,
+} from "@/app/actions/categories";
 import { useStore } from "@/lib/store";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -89,8 +93,13 @@ export default function CategoryDetailPage() {
   const loadCategory = async () => {
     try {
       setLoading(true);
-      const response = await api.get(`/categories/${categoryId}`);
-      setCategory(response.data);
+      const result = await getCategoryById(categoryId);
+      if (!result.success) {
+        toast.error(result.error || "Failed to load category details");
+        router.push("/products/categories");
+        return;
+      }
+      setCategory(result.data);
     } catch (error: unknown) {
       console.error("Failed to load category:", error);
       toast.error("Failed to load category details");
@@ -103,8 +112,8 @@ export default function CategoryDetailPage() {
   const loadProducts = async () => {
     try {
       setProductsLoading(true);
-      const response = await api.get(`/categories/${categoryId}/products`);
-      setProducts(response.data.products || []);
+      const result = await getCategoryProducts(categoryId);
+      setProducts(result.success ? result.data.products || [] : []);
     } catch (error: unknown) {
       console.error("Failed to load products:", error);
       setProducts([]);
@@ -121,14 +130,16 @@ export default function CategoryDetailPage() {
       return;
 
     try {
-      await api.delete(`/categories/${categoryId}`);
-      toast.success("Category deleted successfully");
-      router.push("/products/categories");
+      const result = await deleteCategory(categoryId);
+      if (result.success) {
+        toast.success("Category deleted successfully");
+        router.push("/products/categories");
+      } else {
+        toast.error(result.error || "Failed to delete category");
+      }
     } catch (error: unknown) {
-      const errorMessage =
-        (error as { response?: { data?: { message?: string } } })?.response
-          ?.data?.message || "Failed to delete category";
-      toast.error(errorMessage);
+      console.error("Failed to delete category:", error);
+      toast.error("Failed to delete category");
     }
   };
 

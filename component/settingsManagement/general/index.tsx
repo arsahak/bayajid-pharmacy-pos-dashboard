@@ -1,7 +1,7 @@
 
 "use client";
 import { useSidebar } from "@/lib/SidebarContext";
-import api from "@/lib/api";
+import { getGeneralSettings, updateGeneralSettings } from "@/app/actions/settings";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
@@ -37,8 +37,12 @@ const GeneralSettings = () => {
   const fetchSettings = async () => {
     setLoading(true);
     try {
-      const response = await api.get("/settings");
-      const settings = response.data;
+      const result = await getGeneralSettings();
+      if (!result.success || !result.data) {
+        toast.error(result.error || "Failed to fetch settings");
+        return;
+      }
+      const settings = result.data;
       
       setFormData({
         businessName: settings.businessName || "",
@@ -53,7 +57,7 @@ const GeneralSettings = () => {
         timeFormat: settings.timeFormat || "12h",
         language: settings.language || "en",
       });
-    } catch (error: any) {
+    } catch (error) {
       console.error("Error fetching settings:", error);
       toast.error("Failed to fetch settings");
     } finally {
@@ -66,11 +70,15 @@ const GeneralSettings = () => {
     setSaving(true);
     
     try {
-      await api.put("/settings/general", formData);
-      toast.success("General settings updated successfully!");
-    } catch (error: any) {
+      const result = await updateGeneralSettings(formData);
+      if (result.success) {
+        toast.success("General settings updated successfully!");
+      } else {
+        toast.error(result.error || "Failed to update settings");
+      }
+    } catch (error) {
       console.error("Error updating settings:", error);
-      toast.error(error.response?.data?.message || "Failed to update settings");
+      toast.error("Failed to update settings");
     } finally {
       setSaving(false);
     }
