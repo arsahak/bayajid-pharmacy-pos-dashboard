@@ -631,6 +631,16 @@ const Dashboard = ({ data, stats, error }: DashboardProps) => {
                           >
                             {item.productName}
                           </p>
+                          {item.company && (
+                            <p
+                              title={item.company}
+                              className={`text-xs truncate ${
+                                isDarkMode ? "text-gray-400" : "text-gray-500"
+                              }`}
+                            >
+                              {item.company}
+                            </p>
+                          )}
                           <p className="text-xs text-orange-500 font-semibold">
                             {item.currentStock} / {item.minStock} min
                           </p>

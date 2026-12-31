@@ -72,6 +72,7 @@ export interface DashboardOverviewData {
   lowStockProducts: Array<{
     id: string;
     productName: string;
+    company?: string;
     currentStock: number;
     minStock: number;
   }>;
