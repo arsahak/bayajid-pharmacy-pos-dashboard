@@ -384,7 +384,15 @@ const ViewSaleDetails = ({ saleId }: ViewSaleDetailsProps) => {
             </h2>
           </div>
           <div className="space-y-3">
-            {sale.payments.map((payment: any, index: number) => (
+            {sale.status === "due" && (
+              <div className={`p-3 rounded-lg flex justify-between items-center ${isDarkMode ? "bg-gray-700" : "bg-gray-50"}`}>
+                <p className={`font-semibold ${isDarkMode ? "text-gray-100" : "text-gray-900"}`}>DUE</p>
+                <span className={`font-bold text-lg ${isDarkMode ? "text-orange-400" : "text-orange-600"}`}>
+                  ৳{(sale.dueAmount || 0).toFixed(2)}
+                </span>
+              </div>
+            )}
+            {sale.payments.filter((payment: any) => payment.method !== "due").map((payment: any, index: number) => (
               <div
                 key={index}
                 className={`p-3 rounded-lg flex justify-between items-center ${

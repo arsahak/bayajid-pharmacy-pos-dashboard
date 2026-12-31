@@ -6,8 +6,10 @@ import { MdClose, MdSave } from "react-icons/md";
 interface NoteModalProps {
   isDarkMode: boolean;
   t: (key: string) => string;
-  /** The row that is edited; null = a new note */
+  /** The due that is edited; null = a new one */
   item: NoteItem | null;
+  /** A new due for a customer already on the list */
+  person?: { name: string; phone: string };
   onClose: () => void;
   /** Resolves to true when it was saved */
   onSave: (fields: NoteFields) => Promise<boolean>;
@@ -15,11 +17,11 @@ interface NoteModalProps {
 
 const EMPTY: NoteFields = { name: "", phone: "", amount: "", note: "" };
 
-export const NoteModal = ({ isDarkMode, t, item, onClose, onSave }: NoteModalProps) => {
+export const NoteModal = ({ isDarkMode, t, item, person, onClose, onSave }: NoteModalProps) => {
   const [fields, setFields] = useState<NoteFields>(
     item
       ? { name: item.name, phone: item.phone, amount: item.amount ? String(item.amount) : "", note: item.note }
-      : EMPTY
+      : { ...EMPTY, name: person?.name || "", phone: person?.phone || "" }
   );
   const [saving, setSaving] = useState(false);
   const isSale = item?.type === "sale"; // its name and amount come from the sale
@@ -70,7 +72,7 @@ export const NoteModal = ({ isDarkMode, t, item, onClose, onSave }: NoteModalPro
           <>
             <div className="mb-4">
               <label className={label} htmlFor="note-name">{t("name")}</label>
-              <input id="note-name" name="name" autoFocus maxLength={100} value={fields.name} onChange={set("name")} className={input} />
+              <input id="note-name" name="name" autoFocus={!person} maxLength={100} value={fields.name} onChange={set("name")} className={input} />
             </div>
             <div className="grid grid-cols-2 gap-3 mb-4">
               <div>
@@ -79,7 +81,7 @@ export const NoteModal = ({ isDarkMode, t, item, onClose, onSave }: NoteModalPro
               </div>
               <div>
                 <label className={label} htmlFor="note-amount">{t("noteDueAmount")}</label>
-                <input id="note-amount" name="amount" type="number" min="0" max="10000000" step="0.01" value={fields.amount} onChange={set("amount")} placeholder="0" className={input} />
+                <input id="note-amount" name="amount" type="number" autoFocus={!!person} min="0" max="10000000" step="0.01" value={fields.amount} onChange={set("amount")} placeholder="0" className={input} />
               </div>
             </div>
           </>
@@ -91,7 +93,7 @@ export const NoteModal = ({ isDarkMode, t, item, onClose, onSave }: NoteModalPro
         </div>
 
         <div className="flex gap-3">
-          {!item && (
+          {!item && !person && (
             <button
               type="button"
               disabled={!canSave}

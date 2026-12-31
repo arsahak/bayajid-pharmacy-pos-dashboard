@@ -13,7 +13,16 @@ import { getTranslation } from "@/lib/translations";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
-import { IoMdCart, IoMdClose, IoMdNotifications, IoMdVolumeHigh, IoMdVolumeOff, IoMdWarning } from "react-icons/io";
+import {
+  IoMdCart,
+  IoMdClose,
+  IoMdMailOpen,
+  IoMdMailUnread,
+  IoMdNotifications,
+  IoMdVolumeHigh,
+  IoMdVolumeOff,
+  IoMdWarning,
+} from "react-icons/io";
 import { io } from "socket.io-client";
 
 /** Pages that show orders listen for this to refresh themselves */
@@ -22,6 +31,7 @@ export const NEW_ORDER_EVENT = "web-order:new";
 const MUTED_KEY = "notificationsMuted";
 const LAST_SOUND_KEY = "notificationsLastSound";
 const MAX_TOASTS = 3; // more at once become one summary
+const NEWEST = 30; // the server sends this many, then older ones that are still unread
 
 const LOOK = {
   order: { Icon: IoMdCart, badge: "bg-green-100 text-green-600", stripe: "bg-green-500", label: "notifyOrder" },
@@ -42,6 +52,7 @@ export default function NotificationBell() {
 
   const [list, setList] = useState<NotificationList | null>(null);
   const [open, setOpen] = useState(false);
+  const [onlyUnread, setOnlyUnread] = useState(false);
   const [muted, setMuted] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
   const seen = useRef<Set<string> | null>(null); // null until the first load
@@ -64,23 +75,26 @@ export default function NotificationBell() {
     if (next) popUps.current.splice(0).forEach((id) => toast.dismiss(id));
   }, []);
 
+  const setRead = useCallback((item: NotificationItem, read: boolean) => {
+    if (item.read === read) return;
+    setList(
+      (prev) =>
+        prev && {
+          ...prev,
+          unread: Math.max(0, prev.unread + (read ? -1 : 1)),
+          items: prev.items.map((i) => (i.id === item.id ? { ...i, read } : i)),
+        }
+    );
+    markNotificationsRead(item.id, read).catch(() => {});
+  }, []);
+
   const visit = useCallback(
     (item: NotificationItem) => {
       setPanel(false);
-      if (!item.read) {
-        setList(
-          (prev) =>
-            prev && {
-              ...prev,
-              unread: Math.max(0, prev.unread - 1),
-              items: prev.items.map((i) => (i.id === item.id ? { ...i, read: true } : i)),
-            }
-        );
-        markNotificationsRead(item.id).catch(() => {});
-      }
+      setRead(item, true);
       router.push(linkOf(item));
     },
-    [router, setPanel]
+    [router, setPanel, setRead]
   );
 
   const popUp = useCallback(
@@ -160,7 +174,7 @@ export default function NotificationBell() {
     const known = seen.current;
     seen.current = new Set([...(known || []), ...next.items.map((i) => i.id)]);
     if (!known) return; // opening the dashboard: only the number on the bell
-    const fresh = next.items.filter((i) => !known.has(i.id) && !i.read);
+    const fresh = next.items.slice(0, NEWEST).filter((i) => !known.has(i.id) && !i.read);
     if (!fresh.length) return;
     popUpRef.current(fresh);
     if (fresh.some((i) => i.type === "order")) window.dispatchEvent(new Event(NEW_ORDER_EVENT));
@@ -240,6 +254,7 @@ export default function NotificationBell() {
   const line = isDarkMode ? "border-gray-700" : "border-gray-100";
   const hover = isDarkMode ? "hover:bg-gray-700" : "hover:bg-gray-50";
   const unread = list?.unread || 0;
+  const shown = (list?.items || []).filter((item) => !onlyUnread || !item.read);
 
   const now = [
     { count: list?.pendingOrders, label: "notifyPending", href: "/website-orders", color: "text-green-600" },
@@ -313,34 +328,74 @@ export default function NotificationBell() {
             </div>
           )}
 
+          <div className={`flex gap-2 px-4 py-2.5 border-b ${line}`}>
+            {[false, true].map((value) => (
+              <button
+                key={String(value)}
+                type="button"
+                aria-pressed={onlyUnread === value}
+                onClick={() => setOnlyUnread(value)}
+                className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors ${
+                  onlyUnread === value
+                    ? "bg-indigo-600 text-white"
+                    : isDarkMode ? "bg-gray-700 text-gray-300 hover:bg-gray-600" : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                }`}
+              >
+                {value ? `${t("notifyUnread")} (${unread})` : t("notifyAll")}
+              </button>
+            ))}
+          </div>
+
           <div className="max-h-[55vh] overflow-y-auto">
-            {!list?.items.length ? (
-              <p className={`px-4 py-10 text-center text-sm ${muteText}`}>{t(list ? "notifyNone" : "searchSearching")}</p>
+            {!shown.length ? (
+              <p className={`px-4 py-10 text-center text-sm ${muteText}`}>
+                {t(!list ? "searchSearching" : onlyUnread ? "notifyNoUnread" : "notifyNone")}
+              </p>
             ) : (
-              list.items.map((item) => {
+              shown.map((item) => {
                 const { Icon, badge, label } = LOOK[item.type];
                 return (
-                  <button
+                  <div
                     key={item.id}
-                    type="button"
-                    onClick={() => visit(item)}
-                    className={`flex items-start gap-3 w-full px-4 py-3 text-left border-b last:border-b-0 transition-colors ${line} ${hover} ${
+                    className={`flex items-center border-b last:border-b-0 transition-colors ${line} ${hover} ${
                       item.read ? "" : isDarkMode ? "bg-indigo-900/20" : "bg-indigo-50/60"
-                    } ${item.open ? "" : "opacity-60"}`}
+                    }`}
                   >
-                    <span className={`shrink-0 p-2 rounded-full ${badge}`}>
-                      <Icon className="w-4 h-4" />
-                    </span>
-                    <span className="flex-1 min-w-0">
-                      <span className={`block text-sm ${item.read ? "font-medium" : "font-semibold"} ${strong}`}>{t(label)}</span>
-                      <span className={`block text-sm truncate ${muteText}`}>{describe(item)}</span>
-                      <span className={`block text-xs mt-0.5 ${muteText}`}>
-                        {ago(item.createdAt)}
-                        {!item.open && ` · ✓ ${t("notifyDone")}`}
+                    <button
+                      type="button"
+                      onClick={() => visit(item)}
+                      className={`flex items-start gap-3 flex-1 min-w-0 pl-4 py-3 text-left ${item.open ? "" : "opacity-60"}`}
+                    >
+                      <span className={`shrink-0 p-2 rounded-full ${badge}`}>
+                        <Icon className="w-4 h-4" />
                       </span>
-                    </span>
-                    {!item.read && <span className="mt-2 w-2 h-2 shrink-0 rounded-full bg-indigo-500" />}
-                  </button>
+                      <span className="flex-1 min-w-0">
+                        <span className={`flex items-center gap-1.5 text-sm ${item.read ? "font-medium" : "font-semibold"} ${strong}`}>
+                          {t(label)}
+                          {!item.read && <span className="w-2 h-2 shrink-0 rounded-full bg-indigo-500" />}
+                        </span>
+                        <span className={`block text-sm truncate ${muteText}`}>{describe(item)}</span>
+                        <span className={`block text-xs mt-0.5 ${muteText}`}>
+                          {ago(item.createdAt)}
+                          {!item.open && ` · ✓ ${t("notifyDone")}`}
+                        </span>
+                      </span>
+                    </button>
+                    {/* What is dealt with counts as read */}
+                    {item.open && (
+                      <button
+                        type="button"
+                        onClick={() => setRead(item, !item.read)}
+                        title={t(item.read ? "notifyMarkUnread" : "notifyMarkRead")}
+                        aria-label={t(item.read ? "notifyMarkUnread" : "notifyMarkRead")}
+                        className={`mx-2 p-2 shrink-0 rounded-lg transition-colors ${
+                          item.read ? muteText : "text-indigo-500"
+                        } ${isDarkMode ? "hover:bg-gray-600" : "hover:bg-gray-200"}`}
+                      >
+                        {item.read ? <IoMdMailUnread className="w-4 h-4" /> : <IoMdMailOpen className="w-4 h-4" />}
+                      </button>
+                    )}
+                  </div>
                 );
               })
             )}

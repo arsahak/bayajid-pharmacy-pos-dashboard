@@ -1,21 +1,32 @@
 "use client";
-import { createNote, deleteNote, getNotes, markPaid, NoteFields, NoteItem, updateNote } from "@/app/actions/notes";
+import {
+  createNote,
+  deleteNote,
+  deletePayment,
+  DueList,
+  DuePerson,
+  getDueList,
+  NoteFields,
+  NoteItem,
+  payDue,
+  PayMethod,
+  updateNote,
+} from "@/app/actions/notes";
 import ProtectedRoute from "@/component/ProtectedRoute";
 import { useLanguage } from "@/lib/LanguageContext";
 import { PermissionKey } from "@/lib/permissions";
 import { useSidebar } from "@/lib/SidebarContext";
 import { useStore } from "@/lib/store";
 import { getTranslation } from "@/lib/translations";
-import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import {
+  MdAdd,
   MdAttachMoney,
   MdCalendarToday,
   MdCheckCircle,
-  MdDelete,
-  MdEdit,
   MdEditNote,
+  MdExpandMore,
   MdPerson,
   MdReceiptLong,
   MdRefresh,
@@ -23,11 +34,15 @@ import {
   MdWarning,
 } from "react-icons/md";
 import SalesListSkeleton from "../SalesManagement/SalesListSkeleton";
+import { DueHistory } from "./DueHistory";
 import { NoteModal } from "./NoteModal";
+import { PayModal } from "./PayModal";
 
 type Tab = "due" | "paid";
 
 const PER_PAGE = 10;
+
+const EMPTY: DueList = { people: [], count: 0, total: 0, fromSales: 0, byHand: 0 };
 
 // Constant: ProtectedRoute checks again whenever this array changes
 const CAN_OPEN: PermissionKey[] = ["canCreateSales", "canViewSales", "canEditSales"];
@@ -35,7 +50,8 @@ const CAN_OPEN: PermissionKey[] = ["canCreateSales", "canViewSales", "canEditSal
 const money = (amount: number) =>
   `৳${amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-const sum = (items: NoteItem[]) => items.reduce((total, item) => total + item.amount, 0);
+/** The newest text written on a due of this customer */
+const lastNote = (person: DuePerson) => [...person.entries].reverse().find((entry) => entry.note)?.note || "";
 
 // The same coloured cards as on the Sales page
 const CARD = {
@@ -74,24 +90,21 @@ const NotesPage = () => {
   const hasPermission = useStore((state) => state.hasPermission);
 
   const [tab, setTab] = useState<Tab>("due");
-  const [items, setItems] = useState<NoteItem[]>([]);
-  const [total, setTotal] = useState(0);
+  const [list, setList] = useState<DueList>(EMPTY);
   const [loading, setLoading] = useState(true);
   const [ready, setReady] = useState(false); // the first load is done
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
-  const [busyId, setBusyId] = useState("");
-  // undefined: closed, null: new note, item: edit that row
-  const [editing, setEditing] = useState<NoteItem | null | undefined>(undefined);
+  const [busy, setBusy] = useState(false);
+  const [openKey, setOpenKey] = useState(""); // the customer whose history is open
+  const [payingKey, setPayingKey] = useState(""); // the customer who is paying
+  // The due form: `item` null is a new due, with `person` for that customer
+  const [form, setForm] = useState<{ item: NoteItem | null; person?: DuePerson } | null>(null);
 
   const load = useCallback(async () => {
-    const result = await getNotes(tab);
-    if (result.success) {
-      setItems(result.data.items);
-      setTotal(result.data.total);
-    } else {
-      toast.error(result.error, { id: "notes-load" });
-    }
+    const result = await getDueList(tab);
+    if (result.success) setList(result.data);
+    else toast.error(result.error, { id: "notes-load" });
     setLoading(false);
     setReady(true);
   }, [tab]);
@@ -103,11 +116,11 @@ const NotesPage = () => {
 
   const shown = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return items;
-    return items.filter((i) =>
-      [i.name, i.phone, i.note, i.saleNo || ""].some((text) => text.toLowerCase().includes(q))
+    if (!q) return list.people;
+    return list.people.filter((person) =>
+      person.entries.some((i) => [i.name, i.phone, i.note, i.saleNo || ""].some((text) => text.toLowerCase().includes(q)))
     );
-  }, [items, search]);
+  }, [list, search]);
 
   // Never past the end: the last page can empty when a row is paid or deleted
   const pages = Math.max(1, Math.ceil(shown.length / PER_PAGE));
@@ -119,13 +132,13 @@ const NotesPage = () => {
     if (next === tab) return;
     setPage(1);
     setLoading(true);
-    setItems([]);
-    setTotal(0);
+    setList(EMPTY);
+    setOpenKey("");
     setTab(next);
   };
 
   const save = async (fields: NoteFields) => {
-    const result = editing ? await updateNote(editing, fields) : await createNote(fields);
+    const result = form?.item ? await updateNote(form.item, fields) : await createNote(fields);
     if (!result.success) {
       toast.error(result.error);
       return false;
@@ -135,14 +148,25 @@ const NotesPage = () => {
     return true;
   };
 
-  const run = async (item: NoteItem, question: string, action: () => Promise<{ success: boolean; error?: string }>, done: string) => {
-    if (!window.confirm(`${question}\n${item.name || item.saleNo || item.note} · ${money(item.amount)}`)) return;
-    setBusyId(item.id);
+  const pay = async (person: DuePerson, amount: number, method: PayMethod) => {
+    const result = await payDue(person, amount, method);
+    if (result.success) {
+      setPayingKey("");
+      toast.success(t("notePaySaved"));
+    } else {
+      toast.error(result.error);
+    }
+    await load();
+  };
+
+  const remove = async (question: string, action: () => Promise<{ success: boolean; error?: string }>, done: string) => {
+    if (!window.confirm(question)) return;
+    setBusy(true);
     const result = await action();
-    setBusyId("");
     if (result.success) toast.success(done);
     else toast.error(result.error || "Failed");
-    load();
+    await load();
+    setBusy(false);
   };
 
   const canWrite = hasPermission("canCreateSales") || hasPermission("canEditSales");
@@ -154,13 +178,13 @@ const NotesPage = () => {
       ? "bg-gray-700 border-gray-600 text-gray-100 placeholder-gray-400 hover:border-gray-500"
       : "bg-gray-50 border-gray-300 text-gray-900 placeholder-gray-500 hover:border-gray-400"
   }`;
-  const iconButton = "p-2 rounded-lg transition-colors text-gray-400 disabled:opacity-50";
   const pageButton = `px-4 py-2 rounded-lg border transition-all disabled:opacity-50 disabled:cursor-not-allowed ${
     isDarkMode ? "border-gray-600 text-gray-300 hover:bg-gray-700" : "border-gray-300 text-gray-700 hover:bg-gray-100"
   }`;
-  const bySale = items.filter((item) => item.type === "sale");
-  const byHand = items.filter((item) => item.type === "note");
+  const orange = isDarkMode ? "text-orange-400" : "text-orange-600";
+  const green = isDarkMode ? "text-green-400" : "text-green-600";
   const columns = tab === "due" ? 7 : 6;
+  const paying = list.people.find((person) => person.key === payingKey);
 
   if (!ready) return <SalesListSkeleton isDarkMode={isDarkMode} />;
 
@@ -179,13 +203,13 @@ const NotesPage = () => {
             <StatCard
               color={tab === "due" ? "orange" : "green"}
               label={t(tab === "due" ? "noteTotalDue" : "noteTotalPaid")}
-              value={money(total)}
+              value={money(list.total)}
               icon={<MdAttachMoney />}
               testId="note-total"
             />
-            <StatCard color="blue" label={t("noteEntries")} value={String(items.length)} icon={<MdPerson />} />
-            <StatCard color="purple" label={t("noteFromSales")} value={money(sum(bySale))} icon={<MdReceiptLong />} />
-            <StatCard color="indigo" label={t("noteByHand")} value={money(sum(byHand))} icon={<MdEditNote />} />
+            <StatCard color="blue" label={t("customers")} value={String(list.count)} icon={<MdPerson />} />
+            <StatCard color="purple" label={t("noteFromSales")} value={money(list.fromSales)} icon={<MdReceiptLong />} />
+            <StatCard color="indigo" label={t("noteByHand")} value={money(list.byHand)} icon={<MdEditNote />} />
           </div>
 
           {/* Filters & Search */}
@@ -227,7 +251,7 @@ const NotesPage = () => {
 
               {canWrite && (
                 <button
-                  onClick={() => setEditing(null)}
+                  onClick={() => setForm({ item: null })}
                   className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-purple-700 text-white hover:from-purple-700 hover:to-purple-800 transition-all shadow-lg hover:shadow-xl flex items-center gap-2 font-medium"
                 >
                   + {t("noteAdd")}
@@ -252,13 +276,13 @@ const NotesPage = () => {
                       isDarkMode ? "bg-gray-900/50 text-gray-400" : "bg-gray-50/80 text-gray-500"
                     }`}
                   >
-                    <th className="px-6 py-4">{t("customer")}</th>
-                    <th className="px-6 py-4">{t("date")}</th>
-                    <th className="px-6 py-4">{t("note")}</th>
-                    <th className="px-6 py-4 text-right">{t("amount")}</th>
-                    <th className="px-6 py-4">{t("status")}</th>
-                    <th className="px-6 py-4 whitespace-nowrap">{t("noteAddedBy")}</th>
-                    {tab === "due" && <th className="px-6 py-4 text-center">{t("actions")}</th>}
+                    <th className="px-4 py-4">{t("customer")}</th>
+                    <th className="px-4 py-4">{t("date")}</th>
+                    <th className="px-4 py-4 text-right whitespace-nowrap">{t("noteTaken")}</th>
+                    <th className="px-4 py-4 text-right">{t("notePaid")}</th>
+                    <th className="px-4 py-4 text-right">{t("noteDue")}</th>
+                    <th className="px-4 py-4">{t("status")}</th>
+                    {tab === "due" && <th className="px-4 py-4 text-center">{t("actions")}</th>}
                   </tr>
                 </thead>
                 <tbody className={`divide-y ${isDarkMode ? "divide-gray-700" : "divide-gray-100"}`}>
@@ -273,107 +297,138 @@ const NotesPage = () => {
                       </td>
                     </tr>
                   ) : (
-                    rows.map((item) => (
-                      <tr key={item.id} className={`group transition-colors ${isDarkMode ? "hover:bg-gray-700/50" : "hover:bg-indigo-50/30"}`}>
-                        <td className="px-6 py-4">
-                          <div className="flex items-center gap-2">
-                            <MdPerson className="text-gray-400 shrink-0" />
-                            <span className={item.name ? `font-semibold ${body}` : "font-semibold text-orange-500"}>
-                              {item.name || t("noteNoName")}
-                            </span>
-                          </div>
-                          {item.phone && <a href={`tel:${item.phone}`} className="text-xs text-gray-500">{item.phone}</a>}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="flex items-center gap-2">
-                            <MdCalendarToday className="text-gray-400" />
-                            <span className={body}>{new Date(item.createdAt).toLocaleDateString()}</span>
-                          </div>
-                          <span className="text-xs text-gray-500">{new Date(item.createdAt).toLocaleTimeString()}</span>
-                        </td>
-                        <td className={`px-6 py-4 max-w-xs ${body}`}>
-                          {item.note && <p className="break-words whitespace-pre-wrap">{item.note}</p>}
-                          {item.saleNo &&
-                            (hasPermission("canViewSales") ? (
-                              <Link
-                                href={`/sales/${item.id}`}
-                                className={`text-sm font-semibold hover:underline ${isDarkMode ? "text-indigo-400" : "text-indigo-600"}`}
+                    rows.map((person) => {
+                      const open = person.key === openKey;
+                      const note = lastNote(person);
+                      const partly = tab === "due" && person.paid > 0;
+                      const last = new Date(tab === "due" ? person.lastDueAt : person.lastPaidAt || person.lastDueAt);
+                      return (
+                        <Fragment key={person.key}>
+                          <tr
+                            onClick={() => setOpenKey(open ? "" : person.key)}
+                            className={`group cursor-pointer transition-colors ${
+                              isDarkMode
+                                ? open ? "bg-gray-700/50" : "hover:bg-gray-700/50"
+                                : open ? "bg-indigo-50/50" : "hover:bg-indigo-50/30"
+                            }`}
+                          >
+                            <td className="px-4 py-4">
+                              <div className="flex items-center gap-2">
+                                <button
+                                  aria-expanded={open}
+                                  aria-label={t("noteHistory")}
+                                  title={t("noteHistory")}
+                                  className="p-0.5 -ml-1 rounded text-gray-400 shrink-0"
+                                >
+                                  <MdExpandMore size={22} className={`transition-transform ${open ? "" : "-rotate-90"}`} />
+                                </button>
+                                <div className="min-w-0">
+                                  <span className={person.name ? `font-semibold ${body}` : "font-semibold text-orange-500"}>
+                                    {person.name || t("noteNoName")}
+                                  </span>
+                                  {person.phone && (
+                                    <a
+                                      href={`tel:${person.phone}`}
+                                      onClick={(e) => e.stopPropagation()}
+                                      className="block w-fit text-xs text-gray-500 whitespace-nowrap"
+                                    >
+                                      {person.phone}
+                                    </a>
+                                  )}
+                                  {note && <p className={`max-w-[14rem] truncate text-xs ${muted}`}>{note}</p>}
+                                </div>
+                              </div>
+                            </td>
+                            <td className="px-4 py-4 whitespace-nowrap">
+                              <div className="flex items-center gap-2">
+                                <MdCalendarToday className="text-gray-400" />
+                                <span className={body}>{last.toLocaleDateString()}</span>
+                              </div>
+                              <span className="text-xs text-gray-500">{last.toLocaleTimeString()}</span>
+                            </td>
+                            <td className={`px-4 py-4 text-right whitespace-nowrap font-semibold ${body}`}>
+                              {money(person.taken)}
+                              {person.entries.length > 1 && (
+                                <span className="block text-xs font-normal text-gray-500">
+                                  {t("noteCount").replace("{n}", String(person.entries.length))}
+                                </span>
+                              )}
+                            </td>
+                            <td className={`px-4 py-4 text-right whitespace-nowrap font-semibold ${person.paid > 0 ? green : muted}`}>
+                              {money(person.paid)}
+                            </td>
+                            <td className={`px-4 py-4 text-right whitespace-nowrap font-bold text-lg ${person.due > 0 ? orange : muted}`}>
+                              {money(person.due)}
+                            </td>
+                            <td className="px-4 py-4 whitespace-nowrap">
+                              <span
+                                className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold border uppercase ${
+                                  tab === "paid"
+                                    ? "bg-green-100 text-green-700 border-green-300"
+                                    : partly
+                                      ? "bg-blue-100 text-blue-700 border-blue-300"
+                                      : "bg-orange-100 text-orange-700 border-orange-300"
+                                }`}
                               >
-                                {item.saleNo}
-                              </Link>
-                            ) : (
-                              <span className="text-sm text-gray-500">{item.saleNo}</span>
-                            ))}
-                        </td>
-                        <td className="px-6 py-4 text-right whitespace-nowrap">
-                          <span
-                            className={`font-bold text-lg ${
-                              tab === "due"
-                                ? isDarkMode ? "text-orange-400" : "text-orange-600"
-                                : isDarkMode ? "text-green-400" : "text-green-600"
-                            }`}
-                          >
-                            {money(item.amount)}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <span
-                            className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold border uppercase ${
-                              tab === "due"
-                                ? "bg-orange-100 text-orange-700 border-orange-300"
-                                : "bg-green-100 text-green-700 border-green-300"
-                            }`}
-                          >
-                            {tab === "due" ? <MdWarning className="text-orange-500" /> : <MdCheckCircle className="text-green-500" />}
-                            {t(tab === "due" ? "noteDue" : "notePaid")}
-                          </span>
-                          {item.paidAt && <p className="mt-1 text-xs text-gray-500">{new Date(item.paidAt).toLocaleDateString()}</p>}
-                        </td>
-                        <td className="px-6 py-4">
-                          <span className={body}>{item.by || "N/A"}</span>
-                        </td>
-                        {tab === "due" && (
-                          <td className="px-6 py-4">
-                            <div className="flex items-center justify-center gap-2">
-                              {canSettle && (
-                                <button
-                                  onClick={() => run(item, t("notePaidAsk"), () => markPaid(item), t("notePaidDone"))}
-                                  disabled={!!busyId}
-                                  className="px-3 py-1.5 rounded-lg bg-green-600 text-white text-sm font-medium hover:bg-green-700 transition-colors disabled:opacity-50 flex items-center gap-1"
-                                >
-                                  <MdCheckCircle /> {t("notePaid")}
-                                </button>
-                              )}
-                              {canWrite && (
-                                <button
-                                  onClick={() => setEditing(item)}
-                                  disabled={!!busyId}
-                                  title={t("noteEdit")}
-                                  aria-label={t("noteEdit")}
-                                  className={`${iconButton} ${isDarkMode ? "hover:bg-gray-600 hover:text-green-400" : "hover:bg-green-50 hover:text-green-600"}`}
-                                >
-                                  <MdEdit size={18} />
-                                </button>
-                              )}
-                              {canSettle &&
-                                (item.type === "note" ? (
-                                  <button
-                                    onClick={() => run(item, t("noteDeleteAsk"), () => deleteNote(item.id), t("noteDeleted"))}
-                                    disabled={!!busyId}
-                                    title={t("delete")}
-                                    aria-label={t("delete")}
-                                    className={`${iconButton} ${isDarkMode ? "hover:bg-gray-600 hover:text-red-400" : "hover:bg-red-50 hover:text-red-600"}`}
-                                  >
-                                    <MdDelete size={18} />
-                                  </button>
-                                ) : (
-                                  <span className="w-[34px]" /> // a sale is not deleted here; keeps the buttons in line
-                                ))}
-                            </div>
-                          </td>
-                        )}
-                      </tr>
-                    ))
+                                {tab === "paid" ? <MdCheckCircle className="text-green-500" /> : <MdWarning className={partly ? "text-blue-500" : "text-orange-500"} />}
+                                {t(tab === "paid" ? "notePaid" : partly ? "notePartly" : "noteDue")}
+                              </span>
+                            </td>
+                            {tab === "due" && (
+                              <td className="px-4 py-4" onClick={(e) => e.stopPropagation()}>
+                                <div className="flex items-center justify-center gap-2">
+                                  {canSettle && (
+                                    <button
+                                      onClick={() => setPayingKey(person.key)}
+                                      disabled={busy}
+                                      className="px-3 py-1.5 rounded-lg bg-green-600 text-white text-sm font-medium whitespace-nowrap hover:bg-green-700 transition-colors disabled:opacity-50 flex items-center gap-1"
+                                    >
+                                      <MdAttachMoney /> {t("notePay")}
+                                    </button>
+                                  )}
+                                  {canWrite && (
+                                    <button
+                                      onClick={() => setForm({ item: null, person })}
+                                      disabled={busy}
+                                      title={t("noteAdd")}
+                                      aria-label={t("noteAdd")}
+                                      className={`p-2 rounded-lg transition-colors text-gray-400 disabled:opacity-50 ${
+                                        isDarkMode ? "hover:bg-gray-600 hover:text-purple-400" : "hover:bg-purple-50 hover:text-purple-600"
+                                      }`}
+                                    >
+                                      <MdAdd size={20} />
+                                    </button>
+                                  )}
+                                </div>
+                              </td>
+                            )}
+                          </tr>
+                          {open && (
+                            <tr className={isDarkMode ? "bg-gray-900/40" : "bg-slate-50"}>
+                              <td colSpan={columns} className="px-4 py-4">
+                                <DueHistory
+                                  isDarkMode={isDarkMode}
+                                  t={t}
+                                  money={money}
+                                  person={person}
+                                  busy={busy}
+                                  canOpenSale={hasPermission("canViewSales")}
+                                  canWrite={canWrite}
+                                  canSettle={canSettle}
+                                  onEdit={(item) => setForm({ item })}
+                                  onDelete={(item) =>
+                                    remove(`${t("noteDeleteAsk")}\n${item.name || item.note} · ${money(item.amount)}`, () => deleteNote(item.id), t("noteDeleted"))
+                                  }
+                                  onDeletePayment={(payment) =>
+                                    remove(`${t("notePayDeleteAsk")}\n${money(payment.amount)}`, () => deletePayment(payment.id || ""), t("notePayDeleted"))
+                                  }
+                                />
+                              </td>
+                            </tr>
+                          )}
+                        </Fragment>
+                      );
+                    })
                   )}
                 </tbody>
               </table>
@@ -406,14 +461,26 @@ const NotesPage = () => {
         </div>
       </div>
 
-      {editing !== undefined && (
+      {form && (
         <NoteModal
-          key={editing?.id || "new"}
+          key={form.item?.id || form.person?.key || "new"}
           isDarkMode={isDarkMode}
           t={t}
-          item={editing}
-          onClose={() => setEditing(undefined)}
+          item={form.item}
+          person={form.person}
+          onClose={() => setForm(null)}
           onSave={save}
+        />
+      )}
+
+      {paying && (
+        <PayModal
+          isDarkMode={isDarkMode}
+          t={t}
+          money={money}
+          person={paying}
+          onClose={() => setPayingKey("")}
+          onPay={(amount, method) => pay(paying, amount, method)}
         />
       )}
     </ProtectedRoute>

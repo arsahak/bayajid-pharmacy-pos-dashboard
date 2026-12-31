@@ -48,10 +48,10 @@ export async function getNotifications(): Promise<NotificationList | null> {
   }
 }
 
-/** One notification, or all of them without an id */
-export async function markNotificationsRead(id?: string): Promise<boolean> {
+/** One notification, or all of them without an id; read = false makes that one unread again */
+export async function markNotificationsRead(id?: string, read = true): Promise<boolean> {
   try {
-    return !!(await call("/read", "PUT", { id }));
+    return !!(await call("/read", "PUT", { id, read }));
   } catch (error) {
     console.error("Notifications error:", error);
     return false;

@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
+/** One due a customer took */
 export interface NoteItem {
   /** "sale": a due sale from the POS or website, "note": written by hand */
   type: "sale" | "note";
@@ -12,10 +13,46 @@ export interface NoteItem {
   name: string;
   phone: string;
   amount: number;
+  /** How much of the amount came in so far */
+  paid: number;
+  open: boolean;
   note: string;
   by: string;
   createdAt: string;
-  paidAt: string | null;
+}
+
+export type PayMethod = "cash" | "card" | "mobile_wallet";
+
+/** Money a customer paid back */
+export interface DuePayment {
+  /** null: marked as paid on the Sales page, there is no payment to delete */
+  id: string | null;
+  amount: number;
+  method: PayMethod | "";
+  by: string;
+  at: string;
+}
+
+/** All dues of one customer (same mobile number, or same name without a number) */
+export interface DuePerson {
+  key: string;
+  name: string;
+  phone: string;
+  taken: number;
+  paid: number;
+  due: number;
+  lastDueAt: string;
+  lastPaidAt: string | null;
+  entries: NoteItem[];
+  payments: DuePayment[];
+}
+
+export interface DueList {
+  people: DuePerson[];
+  count: number;
+  total: number;
+  fromSales: number;
+  byHand: number;
 }
 
 export interface NoteFields {
@@ -48,9 +85,9 @@ async function call<T>(path: string, method = "GET", body?: unknown): Promise<Re
   }
 }
 
-/** GET /api/notes - Due sales and notes in one list */
-export async function getNotes(status: "due" | "paid") {
-  return call<{ items: NoteItem[]; total: number }>(`?status=${status}`);
+/** GET /api/notes/people - One line per customer with all dues and payments */
+export async function getDueList(status: "due" | "paid") {
+  return call<DueList>(`/people?status=${status}`);
 }
 
 /** POST /api/notes - Add one note */
@@ -65,9 +102,15 @@ export async function updateNote(item: { type: NoteItem["type"]; id: string }, f
     : call<NoteItem>(`/${item.id}`, "PUT", fields);
 }
 
-/** PUT /api/notes/:id/paid - The money came in */
-export async function markPaid(item: { type: NoteItem["type"]; id: string }) {
-  return call<unknown>(item.type === "sale" ? `/sale/${item.id}/paid` : `/${item.id}/paid`, "PUT", {});
+/** POST /api/notes/payments - A customer pays all or a part; the oldest due is paid first */
+export async function payDue(person: DuePerson, amount: number, method: PayMethod) {
+  const entries = person.entries.filter((e) => e.open).map(({ type, id }) => ({ type, id }));
+  return call<{ left: number }>("/payments", "POST", { entries, due: person.due, amount, method });
+}
+
+/** DELETE /api/notes/payments/:id - Entered by mistake: the money is due again */
+export async function deletePayment(id: string) {
+  return call<{ message: string }>(`/payments/${id}`, "DELETE");
 }
 
 /** DELETE /api/notes/:id - Delete a note written by hand */
