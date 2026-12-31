@@ -1,5 +1,5 @@
 import LayoutWrapperForSignin from "@/component/layout/LayoutWrapperForSignin";
-import type { Metadata } from "next";
+import { siteMetadata } from "@/lib/siteMetadata";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Toaster } from "react-hot-toast";
 import "../globals.css";
@@ -14,10 +14,7 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  title: "Genflyo POS",
-  description: "Point of Sale System",
-};
+export const metadata = siteMetadata;
 
 export default function RootLayout({
   children,
