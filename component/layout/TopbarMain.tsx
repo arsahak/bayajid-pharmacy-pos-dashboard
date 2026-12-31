@@ -291,6 +291,7 @@ export default function TopbarMain({
                   <PermissionGuard permission="canViewUsers">
                     <Link
                       href="/users"
+                      onClick={() => setShowProfileMenu(false)}
                       className={`flex items-center gap-3 w-full text-left px-4 py-2.5 text-sm transition-colors ${
                         isDarkMode
                           ? "text-gray-300 hover:bg-gray-700"
@@ -304,6 +305,7 @@ export default function TopbarMain({
                   <PermissionGuard permission="canManageSettings">
                     <Link
                       href="/settings"
+                      onClick={() => setShowProfileMenu(false)}
                       className={`flex items-center gap-3 w-full text-left px-4 py-2.5 text-sm transition-colors ${
                         isDarkMode
                           ? "text-gray-300 hover:bg-gray-700"
