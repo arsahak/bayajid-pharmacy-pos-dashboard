@@ -234,7 +234,7 @@ export async function createProduct(formData: FormData) {
 
     if (!response.ok) {
       const error = await response.json();
-      return { success: false, error: error.message || "Failed to create product" };
+      return { success: false, code: error.code as string | undefined, error: error.message || "Failed to create product" };
     }
 
     const data = await response.json();

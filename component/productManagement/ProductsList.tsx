@@ -103,6 +103,12 @@ export default function ProductsList() {
       const result = await getAllProducts(queryParams);
 
       if (result.success && result.data?.products) {
+        // The last product of the last page is gone: show the page before it
+        const pages = result.data.pagination?.totalPages;
+        if (!result.data.products.length && currentPage > 1 && pages !== undefined) {
+          setCurrentPage(Math.max(1, Math.min(pages, currentPage - 1)));
+          return;
+        }
         setProducts(result.data.products);
         const pag = result.data.pagination || {
           total: result.data.products.length,
@@ -443,7 +449,16 @@ export default function ProductsList() {
       toast.dismiss();
 
       if (result.success) {
-        toast.success(result.message || `Successfully imported ${productsToImport.length} products!`);
+        const { imported, failed, results } = result.data;
+        if (failed) {
+          const reasons = results.errors
+            .slice(0, 5)
+            .map((e: { row: number; name?: string; error: string }) => `${e.name || `Product ${e.row}`}: ${e.error}`);
+          if (failed > reasons.length) reasons.push(`... and ${failed - reasons.length} more`);
+          toast.error(`${imported} added, ${failed} not added\n${reasons.join("\n")}`, { duration: 15000, style: { whiteSpace: "pre-line" } });
+        } else {
+          toast.success(`${imported} products added`);
+        }
         setShowImportModal(false);
         setImportFile(null);
         await Promise.all([loadProducts(), loadMetadata(), loadAlerts()]);

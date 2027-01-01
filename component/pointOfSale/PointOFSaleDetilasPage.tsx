@@ -12,6 +12,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { io } from "socket.io-client";
 import { InvoiceModal } from "./InvoiceModal";
+import { rackText } from "@/lib/rack";
 import { POSCart } from "./POSCart";
 import { POSHeader } from "./POSHeader";
 import { POSProducts } from "./POSProducts";
@@ -21,21 +22,6 @@ import { CartItem, Customer, HeldOrder, Invoice, Product } from "./types";
 
 // Map a backend product to the POS Product shape
 const transformPosProduct = (p: Record<string, any>): Product => {
-  // Handle location - could be object or JSON string
-  let shelfValue = "";
-  if (p.location) {
-    if (typeof p.location === "string") {
-      try {
-        const loc = JSON.parse(p.location);
-        shelfValue = loc.shelf || "";
-      } catch {
-        shelfValue = "";
-      }
-    } else if (typeof p.location === "object") {
-      shelfValue = p.location.shelf || "";
-    }
-  }
-
   return {
     id: p._id,
     name: p.name,
@@ -60,7 +46,7 @@ const transformPosProduct = (p: Record<string, any>): Product => {
     isLowStock: p.stock <= (p.reorderLevel || 10),
     reorderLevel: p.reorderLevel,
     image: p.mainImage?.thumbUrl || p.mainImage?.url,
-    shelf: shelfValue,
+    shelf: rackText(p.location),
   };
 };
 

@@ -1,4 +1,5 @@
 "use client";
+import { rackText } from "@/lib/rack";
 import { useSidebar } from "@/lib/SidebarContext";
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
@@ -181,21 +182,7 @@ const StockAdjustments = () => {
     setProducts([]);
     setSearchQuery("");
 
-    // Set location from product.location.shelf if available
-    let shelfValue = "";
-    if (product.location) {
-      if (typeof product.location === "string") {
-        try {
-          const loc = JSON.parse(product.location);
-          shelfValue = loc.shelf || "";
-        } catch {
-          shelfValue = product.location;
-        }
-      } else if (typeof product.location === "object") {
-        shelfValue = product.location.shelf || "";
-      }
-    }
-    setLocation(shelfValue);
+    setLocation(rackText(product.location));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {

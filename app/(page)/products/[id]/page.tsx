@@ -1,6 +1,7 @@
 "use client";
 
 import { getProductById, deleteProduct } from "@/app/actions/product";
+import { rackText } from "@/lib/rack";
 import { useSidebar } from "@/lib/SidebarContext";
 import { useStore } from "@/lib/store";
 import Link from "next/link";
@@ -251,20 +252,6 @@ export default function ProductDetailPage() {
     }
   };
 
-  // Get shelf location value
-  const getShelfLocation = () => {
-    if (!product?.location) return null;
-    if (typeof product.location === "string") {
-      try {
-        const loc = JSON.parse(product.location);
-        return loc.shelf || null;
-      } catch {
-        return product.location;
-      }
-    }
-    return product.location.shelf || null;
-  };
-
   const canEditProducts =
     user?.role === "super_admin" || user?.permissions?.canEditProducts;
   const canDeleteProducts =
@@ -304,7 +291,7 @@ export default function ProductDetailPage() {
     );
   }
 
-  const shelfLocation = getShelfLocation();
+  const shelfLocation = rackText(product.location);
 
   return (
     <div className={`p-6 ${isDarkMode ? "bg-gray-900" : "bg-gray-50"} min-h-screen`}>

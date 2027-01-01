@@ -3,6 +3,7 @@
 import { getAllBrands } from "@/app/actions/brands";
 import { getAllCategories } from "@/app/actions/categories";
 import { getProductById, updateProduct } from "@/app/actions/product";
+import { parseRack, rackText } from "@/lib/rack";
 import { useSidebar } from "@/lib/SidebarContext";
 import { useStore } from "@/lib/store";
 import { useParams, useRouter } from "next/navigation";
@@ -42,6 +43,9 @@ interface Brand {
   description?: string;
   isActive: boolean;
 }
+
+// Shows a category that is not (any more) in the category list
+const OTHER_CATEGORY = "other";
 
 // --- Calculations ---
 
@@ -86,6 +90,8 @@ const recalculate = <
 
   if ((newSize || name === "purchasePriceBox") && number(next.purchasePriceBox) > 0) {
     next.costPerUnit = (number(next.purchasePriceBox) / size).toFixed(2);
+  } else if (name === "purchasePriceBox") {
+    next.costPerUnit = "";
   }
   if ((newSize || name === "mrp") && number(next.mrp) > 0) {
     next.salesPrice = (number(next.mrp) / size).toFixed(2);
@@ -123,7 +129,9 @@ export default function UpdateProduct() {
   const [suppliers, setSuppliers] = useState<any[]>([]);
   const [selectedSupplier, setSelectedSupplier] = useState<string>("");
 
+  // As they were when the page opened
   const [loadedStock, setLoadedStock] = useState(0);
+  const [loaded, setLoaded] = useState({ category: "", subCategory: "", brand: "", rack: "", supplier: "" });
 
   // --- Image States ---
   const [mainImageFile, setMainImageFile] = useState<File | null>(null);
@@ -234,6 +242,11 @@ export default function UpdateProduct() {
       }
 
       const product = response.data;
+      if (product.isActive === false) {
+        toast.error("This product was deleted");
+        router.push("/products");
+        return;
+      }
       console.log("Loaded product data:", product); // Debug log
 
       // Format dates for input fields
@@ -256,23 +269,7 @@ export default function UpdateProduct() {
         pack: "Pack",
       };
 
-      // Extract location from location object - show only shelf value
-      let rackLocation = "";
-      if (product.location) {
-        if (typeof product.location === "string") {
-          // Try to parse JSON string
-          try {
-            const loc = JSON.parse(product.location);
-            rackLocation = loc.shelf || "";
-          } catch {
-            // If not valid JSON, use as-is
-            rackLocation = product.location;
-          }
-        } else if (typeof product.location === "object") {
-          // Already an object, get shelf value only
-          rackLocation = product.location.shelf || "";
-        }
-      }
+      const rackLocation = rackText(product.location);
 
       // Parse notes to extract medical details (drugForm, sideEffects, etc.)
       let drugForm = "Tablet";
@@ -290,7 +287,10 @@ export default function UpdateProduct() {
         const packMatch = notes.match(/Pack Size:\s*([^\n]+)/i);
         if (packMatch) packSize = packMatch[1].trim();
         // Extract Side Effects
-        const sideMatch = notes.match(/Side Effects:\s*([^\n]+)/i);
+        // (may have several lines)
+        const sideMatch = notes.match(
+          /Side Effects:\s*([\s\S]*?)(?=\r?\nRequires Refrigeration|\r?\nFull Course Alert|$)/i,
+        );
         if (sideMatch) sideEffects = sideMatch[1].trim();
         // Check flags
         if (notes.includes("Requires Refrigeration"))
@@ -401,10 +401,16 @@ export default function UpdateProduct() {
       });
 
       // Set selected supplier if exists
-      if (product.suppliers && product.suppliers.length > 0) {
-        const supplierId = product.suppliers[0]._id || product.suppliers[0];
-        setSelectedSupplier(supplierId);
-      }
+      const supplier = product.suppliers?.[0]?._id || product.suppliers?.[0] || "";
+      setSelectedSupplier(supplier);
+
+      setLoaded({
+        category: product.category || "",
+        subCategory: product.subCategory || "",
+        brand: product.brand || "",
+        rack: rackLocation,
+        supplier,
+      });
 
       // Set main image if exists
       if (product.mainImage?.url) {
@@ -486,6 +492,17 @@ export default function UpdateProduct() {
         delete newErrors.category;
         return newErrors;
       });
+    }
+
+    if (selectedId === OTHER_CATEGORY) {
+      setFormData((prev) => ({
+        ...prev,
+        category: loaded.category,
+        categoryId: "",
+        subCategory: loaded.subCategory,
+        subCategoryId: "",
+      }));
+      return;
     }
 
     const cat = categories.find((c) => c._id === selectedId);
@@ -592,34 +609,31 @@ export default function UpdateProduct() {
       // Upload main image if changed
       if (mainImageFile) {
         data.append("mainImage", mainImageFile);
+      } else if (!mainImagePreview) {
+        data.append("removeMainImage", "true");
       }
 
       // Basic Information
       data.append("name", formData.name);
-      if (formData.sku) data.append("sku", formData.sku);
-      if (formData.barcode) data.append("barcode", formData.barcode);
-      if (formData.description)
-        data.append("description", formData.description);
-      if (formData.genericName)
-        data.append("genericName", formData.genericName);
-      if (formData.brand) data.append("brand", formData.brand);
-      if (formData.manufacturer)
-        data.append("manufacturer", formData.manufacturer);
+      data.append("genericName", formData.genericName);
+      // Sent even when empty: that is how a field is emptied
+      data.append("sku", formData.sku);
+      data.append("barcode", formData.barcode);
+      data.append("description", formData.description);
+      data.append("brand", formData.brand);
+      data.append("manufacturer", formData.manufacturer);
 
       // Category (required)
       if (formData.category) data.append("category", formData.category);
-      if (formData.subCategory)
-        data.append("subCategory", formData.subCategory);
+      data.append("subCategory", formData.subCategory);
 
       // Pricing - Map frontend fields to backend fields
       if (formData.salesPrice) data.append("price", formData.salesPrice);
-      if (formData.costPerUnit) data.append("cost", formData.costPerUnit);
-      if (formData.mrp) data.append("wholesalePrice", formData.mrp);
-      if (formData.purchasePriceBox)
-        data.append("purchasePriceBox", formData.purchasePriceBox);
-      if (formData.discountPercent)
-        data.append("discountPercentage", formData.discountPercent);
-      if (formData.hsnCode) data.append("hsnCode", formData.hsnCode);
+      data.append("cost", formData.costPerUnit);
+      data.append("wholesalePrice", formData.mrp);
+      data.append("purchasePriceBox", formData.purchasePriceBox);
+      data.append("discountPercentage", formData.discountPercent);
+      data.append("hsnCode", formData.hsnCode);
 
       // Unit conversion fields
       if (formData.purchaseUnit)
@@ -634,8 +648,8 @@ export default function UpdateProduct() {
       // page was open would be undone
       if (formData.stockTyped && Number(formData.stock) !== loadedStock)
         data.append("stock", formData.stock);
-      if (formData.minStock) data.append("minStock", formData.minStock);
-      if (formData.minStock) data.append("reorderLevel", formData.minStock);
+      data.append("minStock", formData.minStock || "0");
+      data.append("reorderLevel", formData.minStock || "0");
 
       // Unit - Map sellingUnit to backend unit enum
       const unitMap: { [key: string]: string } = {
@@ -654,15 +668,9 @@ export default function UpdateProduct() {
       // Expiry Management
       const hasExpiry = !!formData.expiryDate;
       data.append("hasExpiry", hasExpiry.toString());
-      if (formData.expiryDate) {
-        data.append("expiryDate", formData.expiryDate);
-      }
-      if (formData.manufacturingDate) {
-        data.append("manufacturingDate", formData.manufacturingDate);
-      }
-      if (formData.batchNumber) {
-        data.append("batchNumber", formData.batchNumber);
-      }
+      data.append("expiryDate", formData.expiryDate);
+      data.append("manufacturingDate", formData.manufacturingDate);
+      data.append("batchNumber", formData.batchNumber);
       if (formData.expiryAlertDays) {
         data.append("expiryAlertDays", formData.expiryAlertDays);
       }
@@ -670,8 +678,8 @@ export default function UpdateProduct() {
       // Pharmacy Specific
       data.append("isPrescription", formData.isPrescription.toString());
       data.append("isControlled", formData.isControlled.toString());
-      if (formData.strength) data.append("strength", formData.strength);
-      if (formData.dosage) data.append("dosage", formData.dosage);
+      data.append("strength", formData.strength);
+      data.append("dosage", formData.dosage);
 
       // Additional medical details - store in notes or description
       const medicalNotes = [];
@@ -685,25 +693,19 @@ export default function UpdateProduct() {
       if (formData.isAntibiotic)
         medicalNotes.push("Full Course Alert (Antibiotic)");
 
-      // Location - Map rackLocation to location object
-      if (formData.rackLocation) {
-        const locationParts = formData.rackLocation.split(/[-_\/]/);
-        const locationObj = {
-          shelf: locationParts[0] || formData.rackLocation,
-          bin: locationParts[1] || "",
-          aisle: locationParts[2] || "",
-        };
-        data.append("location", JSON.stringify(locationObj));
+      // Location
+      if (formData.rackLocation !== loaded.rack) {
+        const rack = formData.rackLocation.trim();
+        data.append("location", rack ? JSON.stringify(parseRack(rack)) : "");
       }
 
       // Supplier
-      if (selectedSupplier) {
-        data.append("suppliers", JSON.stringify([selectedSupplier]));
+      if (selectedSupplier !== loaded.supplier) {
+        data.append("suppliers", JSON.stringify(selectedSupplier ? [selectedSupplier] : []));
       }
 
       // Status
       data.append("isFeatured", formData.isFeatured.toString());
-      data.append("isActive", "true");
 
       // Notes - Store additional medical details in notes field
       if (medicalNotes.length > 0) {
@@ -960,6 +962,9 @@ export default function UpdateProduct() {
                       }`}
                     >
                       <option value="">Select Brand</option>
+                      {loaded.brand && !brands.some((brand) => brand.name === loaded.brand) && (
+                        <option value={loaded.brand}>{loaded.brand}</option>
+                      )}
                       {brands.map((brand) => (
                         <option key={brand._id} value={brand.name}>
                           {brand.name}
@@ -1815,7 +1820,11 @@ export default function UpdateProduct() {
                       Category
                     </label>
                     <select
-                      value={formData.subCategoryId || formData.categoryId}
+                      value={
+                        formData.subCategoryId ||
+                        formData.categoryId ||
+                        (formData.category ? OTHER_CATEGORY : "")
+                      }
                       onChange={handleCategoryChange}
                       className={`w-full h-10 px-3 border rounded-lg text-sm focus:ring-2 transition-all ${
                         validationErrors.category
@@ -1826,6 +1835,9 @@ export default function UpdateProduct() {
                       }`}
                     >
                       <option value="">Select Category *</option>
+                      {loaded.category && !mainCategories.some((cat) => cat.name === loaded.category) && (
+                        <option value={OTHER_CATEGORY}>{loaded.category}</option>
+                      )}
                       {mainCategories.map((cat) => (
                         <optgroup key={cat._id} label={cat.name}>
                           <option value={cat._id}>{cat.name}</option>

@@ -3,6 +3,7 @@
 import { getAllBrands } from "@/app/actions/brands";
 import { getAllCategories } from "@/app/actions/categories";
 import { createProduct } from "@/app/actions/product";
+import { parseRack } from "@/lib/rack";
 import { useSidebar } from "@/lib/SidebarContext";
 import { useStore } from "@/lib/store";
 import { useRouter } from "next/navigation";
@@ -155,7 +156,8 @@ export default function AddNewProduct() {
     const factor = parseFloat(formData.conversionFactor) || 1;
     setFormData((prev) => ({
       ...prev,
-      stock: (boxes * factor).toString(),
+      // 0.29 x 100 is 28.999999999999996 for a computer
+      stock: (Math.round(boxes * factor * 100) / 100).toString(),
     }));
   }, [formData.openingStockBoxes, formData.conversionFactor]);
 
@@ -422,13 +424,7 @@ export default function AddNewProduct() {
 
       // Location - Map rackLocation to location object
       if (formData.rackLocation) {
-        const locationParts = formData.rackLocation.split(/[-_\/]/);
-        const locationObj = {
-          shelf: locationParts[0] || formData.rackLocation,
-          bin: locationParts[1] || "",
-          aisle: locationParts[2] || "",
-        };
-        data.append("location", JSON.stringify(locationObj));
+        data.append("location", JSON.stringify(parseRack(formData.rackLocation)));
       }
 
       // Supplier - Send as array with single ID
@@ -445,7 +441,12 @@ export default function AddNewProduct() {
         data.append("notes", medicalNotes.join("\n"));
       }
 
-      const result = await createProduct(data);
+      let result = await createProduct(data);
+      if (!result.success && result.code === "SAME_NAME") {
+        if (!confirm(`${result.error}\n\nAdd another product with the same name?`)) return;
+        data.append("allowSameName", "true");
+        result = await createProduct(data);
+      }
 
       if (result.success) {
         toast.success(result.message || "Product added successfully!");
