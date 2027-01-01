@@ -43,6 +43,65 @@ interface Brand {
   isActive: boolean;
 }
 
+// --- Calculations ---
+
+const number = (value: string) => parseFloat(value) || 0;
+const boxSize = (value: string) => (number(value) > 0 ? number(value) : 1);
+const round = (value: number) => Math.round(value * 100) / 100;
+
+/** 130 with a box of 50 = 2 full boxes and 30 loose */
+const splitStock = (total: number, conversionFactor: string) => {
+  const size = boxSize(conversionFactor);
+  const boxes = Math.floor(total / size);
+  return {
+    openingStockBoxes: boxes.toString(),
+    looseStock: round(total - boxes * size).toString(),
+  };
+};
+
+/**
+ * Brings the calculated fields in line after the user changed the field `name`.
+ * Runs only then, never when the product is loaded: opening and saving a
+ * product must not change its stock or prices.
+ */
+const recalculate = <
+  T extends {
+    conversionFactor: string;
+    purchasePriceBox: string;
+    costPerUnit: string;
+    mrp: string;
+    salesPrice: string;
+    openingStockBoxes: string;
+    looseStock: string;
+    stock: string;
+    stockTyped: boolean;
+  },
+>(
+  form: T,
+  name: string,
+): T => {
+  const next = { ...form };
+  const size = boxSize(next.conversionFactor);
+  const newSize = name === "conversionFactor";
+
+  if ((newSize || name === "purchasePriceBox") && number(next.purchasePriceBox) > 0) {
+    next.costPerUnit = (number(next.purchasePriceBox) / size).toFixed(2);
+  }
+  if ((newSize || name === "mrp") && number(next.mrp) > 0) {
+    next.salesPrice = (number(next.mrp) / size).toFixed(2);
+  }
+
+  if (name === "openingStockBoxes" || name === "looseStock") next.stockTyped = true;
+  if (next.stockTyped) {
+    const total = number(next.openingStockBoxes) * size + number(next.looseStock);
+    next.stock = Math.max(0, round(total)).toString();
+  } else if (newSize) {
+    // Another box size does not change how many units are on the shelf
+    Object.assign(next, splitStock(number(next.stock), next.conversionFactor));
+  }
+  return next;
+};
+
 export default function UpdateProduct() {
   const { user } = useStore();
   const { isDarkMode } = useSidebar();
@@ -63,6 +122,8 @@ export default function UpdateProduct() {
   const [brands, setBrands] = useState<Brand[]>([]);
   const [suppliers, setSuppliers] = useState<any[]>([]);
   const [selectedSupplier, setSelectedSupplier] = useState<string>("");
+
+  const [loadedStock, setLoadedStock] = useState(0);
 
   // --- Image States ---
   const [mainImageFile, setMainImageFile] = useState<File | null>(null);
@@ -96,8 +157,10 @@ export default function UpdateProduct() {
     discountPercent: "0",
 
     // Inventory & Batch
-    openingStockBoxes: "0",
-    stock: "0",
+    openingStockBoxes: "0", // full boxes
+    looseStock: "0", // what is left of an opened box
+    stock: "0", // both together, in selling units
+    stockTyped: false,
     minStock: "10",
     batchNumber: "",
     expiryDate: "",
@@ -121,42 +184,6 @@ export default function UpdateProduct() {
     description: "",
     isFeatured: false,
   });
-
-  // --- Logic Effects ---
-
-  // 1. Calculate Cost Per Unit automatically from Purchase Price (Box)
-  useEffect(() => {
-    const boxPrice = parseFloat(formData.purchasePriceBox) || 0;
-    const factor = parseFloat(formData.conversionFactor) || 1;
-    if (boxPrice > 0 && factor > 0) {
-      setFormData((prev) => ({
-        ...prev,
-        costPerUnit: (boxPrice / factor).toFixed(2),
-      }));
-    }
-  }, [formData.purchasePriceBox, formData.conversionFactor]);
-
-  // 2. Calculate Sale Price (Per Unit) automatically from MRP (Box/Pack)
-  useEffect(() => {
-    const mrpBox = parseFloat(formData.mrp) || 0;
-    const factor = parseFloat(formData.conversionFactor) || 1;
-    if (mrpBox > 0 && factor > 0) {
-      setFormData((prev) => ({
-        ...prev,
-        salesPrice: (mrpBox / factor).toFixed(2),
-      }));
-    }
-  }, [formData.mrp, formData.conversionFactor]);
-
-  // 3. Calculate Total Stock (Strips) from Boxes
-  useEffect(() => {
-    const boxes = parseFloat(formData.openingStockBoxes) || 0;
-    const factor = parseFloat(formData.conversionFactor) || 1;
-    setFormData((prev) => ({
-      ...prev,
-      stock: (boxes * factor).toString(),
-    }));
-  }, [formData.openingStockBoxes, formData.conversionFactor]);
 
   // Track if categories have loaded
   const [categoriesLoaded, setCategoriesLoaded] = useState(false);
@@ -279,11 +306,8 @@ export default function UpdateProduct() {
       // Calculate conversionFactor - default to 30 or use existing if available
       const conversionFactor = product.conversionFactor?.toString() || "30";
 
-      // Calculate opening stock boxes from total stock
-      const totalStock = parseFloat(product.stock?.toString() || "0");
-      const factor = parseFloat(conversionFactor) || 30;
-      const openingStockBoxes =
-        factor > 0 ? Math.floor(totalStock / factor).toString() : "0";
+      const totalStock = product.stock || 0;
+      setLoadedStock(totalStock);
 
       // Find category and subcategory IDs from loaded categories
       let categoryId = "";
@@ -345,8 +369,9 @@ export default function UpdateProduct() {
           "0",
 
         // Inventory & Batch
-        openingStockBoxes: openingStockBoxes,
-        stock: product.stock?.toString() || "0",
+        ...splitStock(totalStock, conversionFactor),
+        stock: totalStock.toString(),
+        stockTyped: false,
         minStock:
           product.minStock?.toString() ||
           product.reorderLevel?.toString() ||
@@ -443,10 +468,12 @@ export default function UpdateProduct() {
       });
     }
 
-    setFormData((prev) => ({
-      ...prev,
-      [name]: type === "checkbox" ? checked : value,
-    }));
+    setFormData((prev) =>
+      recalculate(
+        { ...prev, [name]: type === "checkbox" ? checked : value },
+        name,
+      ),
+    );
   };
 
   const handleCategoryChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -603,7 +630,10 @@ export default function UpdateProduct() {
         data.append("conversionFactor", formData.conversionFactor);
 
       // Stock Management
-      if (formData.stock) data.append("stock", formData.stock);
+      // Only a stock changed here is saved: otherwise a sale made while this
+      // page was open would be undone
+      if (formData.stockTyped && Number(formData.stock) !== loadedStock)
+        data.append("stock", formData.stock);
       if (formData.minStock) data.append("minStock", formData.minStock);
       if (formData.minStock) data.append("reorderLevel", formData.minStock);
 
@@ -1521,7 +1551,7 @@ export default function UpdateProduct() {
                             isDarkMode ? "text-orange-400" : "text-orange-800"
                           }`}
                         >
-                          Opening Stock (Boxes)
+                          Stock in Hand
                         </label>
                         <span
                           className={`text-[10px] px-2 py-0.5 rounded border uppercase ${
@@ -1533,24 +1563,41 @@ export default function UpdateProduct() {
                           Auto-calc
                         </span>
                       </div>
-                      <input
-                        type="number"
-                        name="openingStockBoxes"
-                        value={formData.openingStockBoxes}
-                        onChange={handleChange}
-                        className={`w-full h-10 px-3 border rounded-lg focus:ring-2 focus:ring-orange-500 ${
-                          isDarkMode
-                            ? "bg-gray-800 border-orange-900/50 text-white"
-                            : "bg-white border-orange-200 text-slate-900"
-                        }`}
-                        placeholder="0"
-                      />
+                      <div className="grid grid-cols-2 gap-3">
+                        {[
+                          { name: "openingStockBoxes", label: `Full ${formData.purchaseUnit}`, value: formData.openingStockBoxes },
+                          { name: "looseStock", label: `Loose ${formData.sellingUnit}`, value: formData.looseStock },
+                        ].map((field) => (
+                          <label key={field.name} className="block">
+                            <span
+                              className={`text-xs font-medium block mb-1 ${
+                                isDarkMode ? "text-gray-400" : "text-slate-500"
+                              }`}
+                            >
+                              {field.label}
+                            </span>
+                            <input
+                              type="number"
+                              min="0"
+                              name={field.name}
+                              value={field.value}
+                              onChange={handleChange}
+                              className={`w-full h-10 px-3 border rounded-lg focus:ring-2 focus:ring-orange-500 ${
+                                isDarkMode
+                                  ? "bg-gray-800 border-orange-900/50 text-white"
+                                  : "bg-white border-orange-200 text-slate-900"
+                              }`}
+                              placeholder="0"
+                            />
+                          </label>
+                        ))}
+                      </div>
                       <div
                         className={`mt-2 text-xs flex justify-between ${
                           isDarkMode ? "text-orange-400/80" : "text-orange-700"
                         }`}
                       >
-                        <span>Total Strips in DB:</span>
+                        <span>Total {formData.sellingUnit}s:</span>
                         <span className="font-bold text-base">
                           {formData.stock}
                         </span>
