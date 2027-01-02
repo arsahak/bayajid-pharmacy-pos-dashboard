@@ -136,7 +136,7 @@ export const POSProducts = ({
               placeholder={t("searchMedicinePlaceholder")}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className={`w-full pl-10 pr-4 py-3 rounded-xl bg-transparent focus:outline-none transition-all placeholder:text-gray-400 ${
+              className={`w-full pl-10 pr-4 py-3 rounded-xl bg-transparent focus:outline-none transition-all placeholder:text-gray-400 border-2 border-transparent focus:border-indigo-500 focus:bg-indigo-500/5 ${
                 isDarkMode ? "text-gray-100" : "text-gray-800"
               }`}
             />
@@ -166,10 +166,8 @@ export const POSProducts = ({
               }}
               onFocus={() => setScannerActive(true)}
               onBlur={() => setScannerActive(false)}
-              className={`w-full pl-10 pr-4 py-3 rounded-xl bg-transparent focus:outline-none transition-all duration-300 placeholder:text-gray-400 border-2 border-transparent ${
-                scannerActive 
-                  ? "border-indigo-500/30 bg-indigo-500/5" 
-                  : "hover:bg-gray-50/50 dark:hover:bg-gray-800/50"
+              className={`w-full pl-10 pr-4 py-3 rounded-xl bg-transparent focus:outline-none transition-all duration-300 placeholder:text-gray-400 border-2 border-transparent focus:border-indigo-500 focus:bg-indigo-500/5 ${
+                scannerActive ? "" : "hover:bg-gray-50/50 dark:hover:bg-gray-800/50"
               } ${
                 isDarkMode ? "text-gray-100" : "text-gray-800"
               }`}

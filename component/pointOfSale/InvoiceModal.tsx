@@ -201,7 +201,7 @@ export const InvoiceModal = ({
               min-width: 58mm !important;
               
               /* Optimized padding for thermal printer */
-              padding: 3mm 4mm !important;
+              padding: 1mm 4mm 3mm !important;
               margin: 0 !important;
               
               background: white !important;
@@ -229,7 +229,7 @@ export const InvoiceModal = ({
             /* Optimized logo for thermal printer */
             #receipt-print-area:first-of-type img {
               max-width: 35mm !important;
-              max-height: 35mm !important;
+              max-height: 14mm !important;
               height: auto !important;
               width: auto !important;
               
@@ -399,7 +399,7 @@ export const InvoiceModal = ({
             data-original-receipt="true"
             data-print-single="true"
             data-invoice-id={lastInvoice.invoiceNumber}
-            className="bg-white p-6 shadow-md text-sm text-gray-900 leading-relaxed relative"
+            className="bg-white p-6 pt-2 shadow-md text-sm text-gray-900 leading-relaxed relative"
             style={{ 
               fontFamily: "'Courier New', Courier, monospace",
               width: '218px', // 58mm at 96 DPI (58mm ≈ 218px)

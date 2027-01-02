@@ -55,6 +55,7 @@ interface POSCartProps {
   setExtraCharge: (val: number) => void;
   processPayment: () => void;
   phoneInputRef: React.RefObject<HTMLInputElement | null>;
+  cashInputRef: React.RefObject<HTMLInputElement | null>;
   showCustomerInput: boolean;
   setShowCustomerInput: (show: boolean) => void;
   appliedDiscount: number;
@@ -107,6 +108,7 @@ export const POSCart = ({
   setExtraCharge,
   processPayment,
   phoneInputRef,
+  cashInputRef,
   showCustomerInput,
   setShowCustomerInput,
   appliedDiscount,
@@ -655,6 +657,7 @@ export const POSCart = ({
                     )}
                   </div>
                   <input
+                    ref={cashInputRef}
                     type="number"
                     value={receivedAmount}
                     onChange={(e) => setReceivedAmount(e.target.value)}

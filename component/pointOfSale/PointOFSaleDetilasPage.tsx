@@ -123,6 +123,7 @@ const PointOFSaleDetilasPage = () => {
   const barcodeInputRef = useRef<HTMLInputElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const phoneInputRef = useRef<HTMLInputElement>(null);
+  const cashInputRef = useRef<HTMLInputElement>(null);
   const suggestionsRef = useRef<HTMLDivElement>(null);
   const searchDebounceRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -402,34 +403,50 @@ const PointOFSaleDetilasPage = () => {
     }
   }, [showSuggestions]);
 
-  // Keyboard shortcuts
+  // Keyboard shortcuts. On many laptops the F keys change sound and brightness, so
+  // Alt + 2 / 3 / 8 does the same as F2 / F3 / F8. `code` is the key itself, whatever
+  // keyboard language is on. No dependency list on purpose: F8 has to save exactly
+  // what is on the screen (discount, customer, ...), not what was there earlier.
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "F2") {
-        e.preventDefault();
-        searchInputRef.current?.focus();
-      } else if (e.key === "F3") {
-        e.preventDefault();
-        barcodeInputRef.current?.focus();
-      } else if (e.key === "F8" && cart.length > 0) {
-        e.preventDefault();
-        processPayment();
-      } else if (e.key === "F9" && cart.length > 0) {
-        e.preventDefault();
-        setShowHoldOrderModal(true);
-      } else if (e.key === "F10") {
-        e.preventDefault();
-        setShowHeldOrdersModal(true);
-      } else if (e.key === "Escape") {
+      if (e.key === "Escape") {
         setShowInvoiceModal(false);
         setShowHeldOrdersModal(false);
         setShowHoldOrderModal(false);
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const pressed = (n: number) =>
+        e.altKey ? e.code === `Digit${n}` : e.code === `F${n}` || e.key === `F${n}`;
+
+      if (pressed(2) || pressed(3)) {
+        e.preventDefault();
+        if (showSourcedItemModal) return;
+        setShowInvoiceModal(false); // the last sale is done: on to the next customer
+        const box = pressed(2) ? searchInputRef.current : barcodeInputRef.current;
+        box?.focus();
+        box?.select();
+      } else if (pressed(8)) {
+        e.preventDefault();
+        // One press is one sale, also when the key is held down or pressed again
+        if (e.repeat || isProcessing || showInvoiceModal || showSourcedItemModal) return;
+        if (cart.length === 0) {
+          toast.error("Cart is empty!", { id: "pos-cart-empty" });
+        } else {
+          processPayment();
+        }
+      } else if (pressed(9) && cart.length > 0) {
+        e.preventDefault();
+        setShowHoldOrderModal(true);
+      } else if (pressed(10)) {
+        e.preventDefault();
+        setShowHeldOrdersModal(true);
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [cart, paymentMethod, receivedAmount, extraCharge]);
+  });
 
   // ==================== HANDLERS ====================
 
@@ -664,6 +681,8 @@ const PointOFSaleDetilasPage = () => {
       // e.g., if total is 19.80, accepting 19 is valid
       if (received < Math.floor(grandTotal)) {
         toast.error("Insufficient amount!");
+        cashInputRef.current?.focus();
+        cashInputRef.current?.select();
         return;
       }
     }
@@ -1105,6 +1124,7 @@ const PointOFSaleDetilasPage = () => {
           setExtraCharge={setExtraCharge}
           processPayment={processPayment}
           phoneInputRef={phoneInputRef}
+          cashInputRef={cashInputRef}
           showCustomerInput={showCustomerInput}
           setShowCustomerInput={setShowCustomerInput}
           appliedDiscount={appliedDiscount}

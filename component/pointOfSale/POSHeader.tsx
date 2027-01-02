@@ -78,6 +78,7 @@ export const POSHeader = ({
 
         {/* Keyboard Shortcuts Info - Pill Style */}
         <div
+          title={t("shortcutHint")}
           className={`hidden lg:flex items-center gap-3 px-4 py-2 rounded-full text-xs font-medium border ${
             isDarkMode
               ? "bg-gray-900 border-gray-700 text-gray-500"
