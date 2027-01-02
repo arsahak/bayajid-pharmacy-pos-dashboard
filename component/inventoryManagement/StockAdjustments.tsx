@@ -2,10 +2,10 @@
 import { rackText } from "@/lib/rack";
 import { useSidebar } from "@/lib/SidebarContext";
 import { useEffect, useState, useCallback } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
 import { getAllStores } from "@/app/actions/stores";
-import { getAllProducts } from "@/app/actions/product";
+import { getAllProducts, getProductById } from "@/app/actions/product";
 import { adjustInventory } from "@/app/actions/inventory";
 import {
   MdArrowBack,
@@ -102,13 +102,17 @@ const AdjustmentsSkeleton = ({ isDarkMode }: { isDarkMode: boolean }) => {
 };
 
 const StockAdjustments = () => {
+  // Opened from a low stock product: ?productId= and ?storeId= are filled in already
+  const params = useSearchParams();
+  const productId = params.get("productId");
   const { isDarkMode } = useSidebar();
   const router = useRouter();
   const [products, setProducts] = useState<Product[]>([]);
   const [stores, setStores] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-  const [selectedStore, setSelectedStore] = useState("");
+  const [selectedStore, setSelectedStore] = useState(params.get("storeId") || "");
+  const [productLoading, setProductLoading] = useState(!!productId);
   const [adjustmentType, setAdjustmentType] = useState<"add" | "remove">("add");
   const [quantity, setQuantity] = useState(0);
   const [reason, setReason] = useState("");
@@ -167,7 +171,7 @@ const StockAdjustments = () => {
       if (result.success && result.data?.stores) {
         setStores(result.data.stores);
         if (result.data.stores.length > 0) {
-          setSelectedStore(result.data.stores[0]._id);
+          setSelectedStore((current) => current || result.data.stores[0]._id);
         }
       }
     } catch (error) {
@@ -176,6 +180,16 @@ const StockAdjustments = () => {
       setInitialLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (!productId) return;
+    getProductById(productId).then((result) => {
+      setProductLoading(false);
+      if (!result.success) return toast.error(result.error || "Product not found");
+      setSelectedProduct(result.data);
+      setLocation(rackText(result.data.location));
+    });
+  }, [productId]);
 
   const handleProductSelect = (product: Product) => {
     setSelectedProduct(product);
@@ -407,6 +421,18 @@ const StockAdjustments = () => {
                 </div>
 
                 {/* Selected Product Display */}
+                {productLoading && !selectedProduct && (
+                  <div
+                    data-testid="product-skeleton"
+                    className={`p-4 rounded-xl mb-4 border-2 space-y-2 animate-pulse ${
+                      isDarkMode ? "border-gray-700" : "border-gray-200"
+                    }`}
+                  >
+                    {["w-28", "w-48", "w-64"].map((width) => (
+                      <div key={width} className={`h-4 max-w-full rounded ${width} ${isDarkMode ? "bg-gray-700" : "bg-gray-200"}`} />
+                    ))}
+                  </div>
+                )}
                 {selectedProduct && (
                   <div
                     className={`p-4 rounded-xl mb-4 border-2 ${

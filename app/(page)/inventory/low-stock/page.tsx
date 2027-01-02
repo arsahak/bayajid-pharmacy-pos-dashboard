@@ -1,7 +1,12 @@
-import LowStockAlerts from "@/component/inventoryManagement/LowStockAlerts";
+import LowStock from "@/component/inventoryManagement/LowStock";
+import { Suspense } from "react";
 
 const LowStockPage = () => {
-  return <LowStockAlerts />;
+  return (
+    <Suspense>
+      <LowStock />
+    </Suspense>
+  );
 };
 
 export default LowStockPage;

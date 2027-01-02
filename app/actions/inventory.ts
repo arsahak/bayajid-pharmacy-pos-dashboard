@@ -37,16 +37,56 @@ export async function getInventoryStats(storeId?: string) {
   }
 }
 
+export interface LowStockCompany {
+  /** "" for the products without a company name */
+  company: string;
+  low: number;
+  out: number;
+  topSeller: boolean;
+}
+
+export interface LowStockOverview {
+  items: number;
+  out: number;
+  companyCount: number;
+  companies: LowStockCompany[];
+}
+
 /**
- * GET /api/inventory/alerts/low-stock - Get low stock items
+ * GET /api/inventory/alerts/low-stock/companies - Low stock items counted per
+ * company, best selling company first
  */
-export async function getLowStockItems(storeId?: string) {
+export async function getLowStockCompanies(storeId?: string): Promise<{
+  success: boolean;
+  data?: LowStockOverview;
+  error?: string;
+}> {
   try {
     const headers = await getAuthHeaders();
-    const url = storeId
-      ? `${API_URL}/api/inventory/alerts/low-stock?storeId=${storeId}`
-      : `${API_URL}/api/inventory/alerts/low-stock`;
-    const response = await fetch(url, { headers, cache: "no-store" });
+    const query = storeId ? `?${new URLSearchParams({ storeId })}` : "";
+    const response = await fetch(`${API_URL}/api/inventory/alerts/low-stock/companies${query}`, { headers, cache: "no-store" });
+
+    if (!response.ok) {
+      const error = await response.json();
+      return { success: false, error: error.message || "Failed to fetch low stock companies" };
+    }
+
+    return { success: true, data: await response.json() };
+  } catch (error) {
+    console.error("Get low stock companies error:", error);
+    return { success: false, error: "An unexpected error occurred" };
+  }
+}
+
+/**
+ * GET /api/inventory/alerts/low-stock - Get the low stock items of one company,
+ * best selling first ("" = products without a company name)
+ */
+export async function getLowStockItems(company: string, storeId?: string) {
+  try {
+    const headers = await getAuthHeaders();
+    const query = new URLSearchParams({ company, ...(storeId && { storeId }) });
+    const response = await fetch(`${API_URL}/api/inventory/alerts/low-stock?${query}`, { headers, cache: "no-store" });
 
     if (!response.ok) {
       const error = await response.json();

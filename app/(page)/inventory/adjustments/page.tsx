@@ -1,7 +1,12 @@
 import StockAdjustments from "@/component/inventoryManagement/StockAdjustments";
+import { Suspense } from "react";
 
 const AdjustmentsPage = () => {
-  return <StockAdjustments />;
+  return (
+    <Suspense>
+      <StockAdjustments />
+    </Suspense>
+  );
 };
 
 export default AdjustmentsPage;

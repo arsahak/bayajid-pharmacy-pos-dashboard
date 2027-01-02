@@ -1,5 +1,6 @@
 "use server";
 
+import type { LowStockCompany } from "@/app/actions/inventory";
 import { auth } from "@/auth";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
@@ -69,13 +70,9 @@ export interface DashboardOverviewData {
     quantity: number;
     revenue: number;
   }>;
-  lowStockProducts: Array<{
-    id: string;
-    productName: string;
-    company?: string;
-    currentStock: number;
-    minStock: number;
-  }>;
+  /** The first companies with low stock products, best selling company first */
+  lowStockCompanies?: LowStockCompany[];
+  lowStockCompanyCount?: number;
   dateRange: {
     from: string;
     to: string;

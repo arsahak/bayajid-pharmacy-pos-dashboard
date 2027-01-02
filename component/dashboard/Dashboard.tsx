@@ -4,8 +4,12 @@ import {
   DashboardOverviewData,
   DashboardStatsData,
 } from "@/app/actions/dashboard";
+import CompanyCard, { lowStockUrl } from "@/component/inventoryManagement/CompanyCard";
 import { useLanguage } from "@/lib/LanguageContext";
+import { pagePermissions } from "@/lib/pageAccess";
+import { useHasAnyPermission } from "@/lib/permissions";
 import { useSidebar } from "@/lib/SidebarContext";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { getTranslation } from "@/lib/translations";
 import {
@@ -33,6 +37,8 @@ interface DashboardProps {
 const Dashboard = ({ data, stats, error }: DashboardProps) => {
   const { isDarkMode } = useSidebar();
   const { language } = useLanguage();
+  const t = (key: string) => getTranslation(key, language);
+  const canOpenLowStock = useHasAnyPermission(pagePermissions("/inventory/low-stock"));
   const [topSearch, setTopSearch] = useState("");
 
   // Format currency — Bangladesh Taka
@@ -592,10 +598,10 @@ const Dashboard = ({ data, stats, error }: DashboardProps) => {
                 )}
               </div>
 
-              {/* ─── Row 5: Low Stock Alert (only shown if there are items) ─── */}
-              {data.lowStockProducts && data.lowStockProducts.length > 0 && (
-                <div className={card}>
-                  <div className="flex items-center gap-2 mb-5">
+              {/* ─── Row 5: Low Stock Alert per company (only shown if there are items) ─── */}
+              {data.lowStockCompanies && data.lowStockCompanies.length > 0 && (
+                <div className={card} data-testid="low-stock">
+                  <div className="flex flex-wrap items-center gap-2 mb-5">
                     <div className="p-2 rounded-lg bg-orange-500/10">
                       <MdWarning className="w-4 h-4 text-orange-500" />
                     </div>
@@ -604,48 +610,21 @@ const Dashboard = ({ data, stats, error }: DashboardProps) => {
                         isDarkMode ? "text-gray-100" : "text-gray-900"
                       }`}
                     >
-                      Low Stock Alert
+                      {t("lowStockAlert")}
                     </h3>
-                    <span className="ml-auto text-xs px-2 py-0.5 rounded-full bg-orange-500 text-white font-semibold">
-                      {data.lowStockProducts.length} item{data.lowStockProducts.length !== 1 ? "s" : ""}
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-orange-500 text-white font-semibold">
+                      {data.overallInformation.lowStockItems} {t("lowStockCount")} ·{" "}
+                      {t("lowStockCompanies").replace("{n}", String(data.lowStockCompanyCount ?? 0))}
                     </span>
+                    {canOpenLowStock && (
+                      <Link href={lowStockUrl()} className="ml-auto text-sm font-semibold text-orange-500 hover:underline">
+                        {t("lowStockSeeAll")}
+                      </Link>
+                    )}
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                    {data.lowStockProducts.map((item) => (
-                      <div
-                        key={item.id}
-                        className={`flex items-center gap-3 p-3 rounded-lg border ${
-                          isDarkMode
-                            ? "bg-orange-900/10 border-orange-800/30"
-                            : "bg-orange-50 border-orange-100"
-                        }`}
-                      >
-                        <div className="p-2 rounded-lg bg-orange-500/10 flex-shrink-0">
-                          <MdInventory className="w-4 h-4 text-orange-500" />
-                        </div>
-                        <div className="min-w-0">
-                          <p
-                            className={`text-sm font-medium truncate ${
-                              isDarkMode ? "text-gray-200" : "text-gray-800"
-                            }`}
-                          >
-                            {item.productName}
-                          </p>
-                          {item.company && (
-                            <p
-                              title={item.company}
-                              className={`text-xs truncate ${
-                                isDarkMode ? "text-gray-400" : "text-gray-500"
-                              }`}
-                            >
-                              {item.company}
-                            </p>
-                          )}
-                          <p className="text-xs text-orange-500 font-semibold">
-                            {item.currentStock} / {item.minStock} min
-                          </p>
-                        </div>
-                      </div>
+                    {data.lowStockCompanies.map((item) => (
+                      <CompanyCard key={item.company} item={item} locked={!canOpenLowStock} />
                     ))}
                   </div>
                 </div>
